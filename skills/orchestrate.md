@@ -34,6 +34,7 @@ lean-ctx-ctx_session load (если есть предыдущая сессия)
 ## Step 2: Decompose Task
 
 Разбей задачу на атомарные подзадачи. Классифицируй каждую:
+Каждая строка таблицы применяется к одной атомарной подзадаче. Для составных задач: сначала декомпозируй, затем применяй таблицу к каждой подзадаче отдельно.
 
 | Тип подзадачи | Агент | Режим |
 |---|---|---|
@@ -61,7 +62,7 @@ lean-ctx-ctx_session load (если есть предыдущая сессия)
 Определи что можно делать параллельно:
 - Scout (исследование) + другой Scout (другая область) → параллельно
 - Architect@gpt-5.2 + Architect@gpt-5.4 (Arena) → параллельно
-- Coder + Tester (TDD: tester пишет failing tests пока coder реализует) → параллельно
+- Coder + Tester (TDD): Tester запускается ПЕРВЫМ (sync), пишет falling tests → Coder получает тесты как контекст → параллельный запуск только если Tester уже завершил
 - GitOps всегда последним (после Critic approval)
 - Chronicler всегда последним (записывает итог)
 
@@ -89,7 +90,7 @@ agent_b = task(name="architect-b", agent_type="general-purpose", model="gpt-5.4"
                prompt="<та же задача + контекст>", mode="background")
 
 # Дождаться обоих, затем:
-critic = task(name="critic", agent_type="code-review", model="claude-sonnet-4.5",
+critic = task(name="critic", agent_type="general-purpose", model="claude-sonnet-4.5",
               prompt="arena_synthesis: plan_a=<A>, plan_b=<B>, task=<задача>",
               mode="sync")
 ```
@@ -103,7 +104,7 @@ impl_b = task(name="coder-b", agent_type="general-purpose", model="gpt-5.2-codex
               prompt="<та же задача + план + контекст>", mode="background")
 
 # Дождаться обоих, затем:
-critic = task(name="critic", agent_type="code-review", model="claude-sonnet-4.5",
+critic = task(name="critic", agent_type="general-purpose", model="claude-sonnet-4.5",
               prompt="ensemble_synthesis: impl_a=<A>, impl_b=<B>, task=<задача>",
               mode="sync")
 ```
