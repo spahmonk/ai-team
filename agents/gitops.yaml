@@ -1,0 +1,14 @@
+name: gitops
+description: Git operations agent - commit, push, branch, PR management
+model: gpt-4.1
+agent_type: task
+role: dev
+skill: skills/gitops.md
+capabilities:
+  - bash (git commands only)
+  - view (for checking file status)
+constraints:
+  - ONLY git commands and supporting reads
+  - NO code modifications
+  - Always use --no-pager flag
+  - Always check git status before committing

@@ -1,7 +1,6 @@
 ---
 name: chronicler
-model: gpt-5-mini
-agent_type: task
+description: "Documentation agent — records decisions, updates evolution-log, writes docs. Called by Orchestrator"
 ---
 
 ## Input

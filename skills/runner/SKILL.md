@@ -1,7 +1,6 @@
 ---
 name: runner
-model: gpt-4.1
-agent_type: task
+description: "Execution agent — runs commands, builds, shell operations. Called by Orchestrator"
 ---
 
 ## Input

@@ -1,7 +1,6 @@
 ---
 name: gitops
-model: gpt-4.1
-agent_type: task
+description: "Git operations agent — commits, branches, PRs, merges. Called by Orchestrator"
 ---
 
 ## Input

@@ -1,7 +1,6 @@
 ---
 name: tester
-model: claude-haiku-4.5
-agent_type: task
+description: "Testing agent — writes test specs, validates implementations, runs test suites. Called by Orchestrator"
 ---
 
 ## Input

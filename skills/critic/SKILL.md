@@ -1,7 +1,6 @@
 ---
 name: critic
-model: claude-sonnet-4.5
-agent_type: code-review
+description: "Code review and synthesis agent — reviews code, synthesizes Arena/Ensemble outputs. Called by Orchestrator"
 ---
 
 ## Input

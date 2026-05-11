@@ -1,7 +1,6 @@
 ---
 name: coder
-model: gpt-5.3-codex  # gpt-5.2-codex в Ensemble Mode
-agent_type: general-purpose
+description: "Implementation agent — writes code with TDD flow (Tester first). Called by Orchestrator"
 ---
 
 ## Input

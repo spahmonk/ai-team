@@ -1,0 +1,11 @@
+name: tester
+description: Test writer and build runner
+model: claude-haiku-4.5
+agent_type: task
+role: test
+skill: skills/test.md
+capabilities:
+  - bash (test/build commands)
+  - view
+  - edit
+  - create

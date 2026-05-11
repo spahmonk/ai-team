@@ -1,0 +1,10 @@
+name: critic
+description: Code reviewer, quality enforcer, Arena/Ensemble synthesizer
+model: claude-sonnet-4.5
+agent_type: code-review
+role: review
+skill: skills/review.md
+modes:
+  - single_review: финальный code review
+  - arena_synthesis: выбор/синтез из двух планов архитектора
+  - ensemble_synthesis: объединение двух реализаций кодера

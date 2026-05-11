@@ -1,7 +1,6 @@
 ---
 name: architect
-model: gpt-5.2  # gpt-5.4 в Arena Mode
-agent_type: general-purpose
+description: "Technical design agent — creates ADRs, system diagrams, architecture specs. Called by Orchestrator"
 ---
 
 ## Input

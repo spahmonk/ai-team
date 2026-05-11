@@ -1,0 +1,7 @@
+name: architect
+description: System designer and implementation planner
+model: gpt-5.2
+model_arena: gpt-5.4
+agent_type: general-purpose
+role: plan
+skill: skills/architect.md

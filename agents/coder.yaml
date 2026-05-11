@@ -1,0 +1,7 @@
+name: coder
+description: Code implementation and refactoring agent
+model: gpt-5.3-codex
+model_ensemble: gpt-5.2-codex
+agent_type: general-purpose
+role: dev
+skill: skills/code.md

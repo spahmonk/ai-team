@@ -1,7 +1,6 @@
 ---
-name: orchestrator
-model: gpt-5.4
-agent_type: general-purpose
+name: orchestrate
+description: "AI Dev Team orchestrator — receives task, decomposes, dispatches to 9 specialized agents (parallel/sequential)"
 ---
 
 # Orchestrator — Главная точка входа AI Dev Team

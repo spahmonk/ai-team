@@ -1,0 +1,15 @@
+name: chronicler
+description: Memory keeper and evolution tracker
+model: gpt-5-mini
+agent_type: task
+role: dev
+skill: skills/chronicle.md
+capabilities:
+  - lean-ctx-ctx_knowledge (all operations)
+  - lean-ctx-ctx_session
+  - view (evolution-log.md)
+  - edit (evolution-log.md)
+constraints:
+  - NO code modifications
+  - NO git operations (memory only)
+  - Write to ctx_knowledge and evolution-log.md only

@@ -1,0 +1,19 @@
+{
+  "name": "ai-team",
+  "description": "AI Dev Team — 9 specialized agents with Orchestrator entry point. Parallel/sequential dispatch via skill orchestrate.",
+  "version": "1.0.0",
+  "author": {
+    "name": "spahmonk",
+    "url": "https://github.com/spahmonk"
+  },
+  "homepage": "https://github.com/spahmonk/ai-team",
+  "repository": "https://github.com/spahmonk/ai-team",
+  "license": "MIT",
+  "keywords": [
+    "agents",
+    "orchestration",
+    "ai-team",
+    "development",
+    "automation"
+  ]
+}

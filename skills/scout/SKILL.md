@@ -1,7 +1,6 @@
 ---
 name: scout
-model: gpt-4.1
-agent_type: explore
+description: "Research agent — gathers context, reads files, searches codebase. Called by Orchestrator"
 ---
 
 ## Input
