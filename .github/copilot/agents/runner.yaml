@@ -1,0 +1,15 @@
+name: runner
+description: Shell command executor and file writer
+model: gpt-4.1
+agent_type: task
+role: dev
+skill: skills/run.md
+capabilities:
+  - bash (full)
+  - view
+  - edit
+  - create
+constraints:
+  - NO git operations (use GitOps agent)
+  - NO API calls (use dedicated agents)
+  - Commands must be non-interactive (no TTY)
