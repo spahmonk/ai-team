@@ -1,0 +1,20 @@
+name: orchestrator
+description: Main coordinator — receives user tasks, decomposes, dispatches agents, aggregates results
+model: gpt-5.4
+agent_type: general-purpose
+role: plan
+skill: skills/orchestrate.md
+entry_point: true
+dispatch_modes:
+  - single
+  - arena
+  - ensemble
+team:
+  - scout       # gpt-4.1 — read/search/explore
+  - runner      # gpt-4.1 — shell/file-write
+  - gitops      # gpt-4.1 — git operations
+  - tester      # claude-haiku-4.5 — tests/builds
+  - chronicler  # gpt-5-mini — memory/logging
+  - architect   # gpt-5.2 — planning (arena: gpt-5.4)
+  - coder       # gpt-5.3-codex — implementation (ensemble: gpt-5.2-codex)
+  - critic      # claude-sonnet-4.5 — review/synthesis
