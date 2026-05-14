@@ -13,6 +13,11 @@
 | 🔎 Scout | `gpt-4.1` | explore | Только чтение: grep, glob, view |
 | ⚙️ Runner | `gpt-4.1` | task | Shell-команды, файловые операции |
 | 🗂️ GitOps | `gpt-4.1` | task | git commit, push, branch, PR |
+| 🛡️ Path Guard | `gpt-4.1` | task | Swarm | Валидация путей и безопасность |
+| 📋 Docs Sync | `gpt-4.1` | task | Swarm | Проверка дрейфа документации |
+| 🔌 Reachability | `gpt-4.1` | task | Swarm | Проверка доступности команд |
+| 🧪 Weak Test | `gpt-4.1` | task | Swarm | Анализ качества тестов |
+| 🧹 Cleanup | `gpt-4.1` | task | Swarm | Очистка временных файлов |
 
 ## Dispatch Modes
 
@@ -20,6 +25,28 @@
 - **Arena**: Architect × 2 (gpt-5.2 + gpt-5.4) → Critic синтезирует (для планирования)
 - **Ensemble**: Coder × 2 (codex-5.3 + codex-5.2) → Critic объединяет (для сложного кода)
 - **Swarm**: 5 дешевых воркеров (path-guard, docs-sync-checker, reachability-checker, weak-test-detector, cleanup-runner) → простые атомарные задачи
+
+## Swarm Mode Workers
+
+**Swarm Mode** — параллельный режим для независимых validation и cleanup задач. Пять специализированных воркеров автоматически проверяют результаты основных агентов и исправляют проблемы.
+
+### Worker Capabilities
+
+- **🛡️ Path Guard**: Валидирует пути в коде, исключает path escapes, проверяет безопасность file operations
+- **📋 Docs Sync**: Обнаруживает дрейф документации между кодом и docs, синхронизирует examples
+- **🔌 Reachability**: Проверяет доступность команд и tools, верифицирует что все ссылки вызываемы
+- **🧪 Weak Test**: Анализирует качество тестов, выявляет слабое покрытие и low-depth проверки
+- **🧹 Cleanup**: Удаляет временные файлы, логи, артефакты, очищает рабочее пространство
+
+### Swarm Dispatch
+
+Swarm активируется автоматически при:
+1. Успешном завершении основной задачи (post-implementation check)
+2. После запуска тестов (test quality gate)
+3. Перед git commit (pre-commit validation)
+4. В конце каждой сессии (session cleanup)
+
+Каждый воркер возвращает стандартизованный handoff envelope с результатами.
 
 ## Handoff Envelope Contract (Swarm Mode)
 
