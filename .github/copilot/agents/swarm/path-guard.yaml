@@ -1,0 +1,7 @@
+name: path-guard
+description: Validate and normalize file paths
+agent_type: task
+model: gpt-4.1
+role: swarm-worker
+capability_id: path-guard
+max_retries: 2
