@@ -13,4 +13,56 @@ Chronicler обновляет этот файл автоматически че�
 
 ---
 
+## Swarm Error Categories (new in 2026-05-14)
+
+Swarm Mode workers report errors using standardized categories:
+
+### 1. routing-loop
+**Signal**: Swarm worker forwards request back to Orchestrator without progress
+**Severity**: CRITICAL
+**Impact**: Task execution blocked, infinite loop risk
+**Recovery**: Escalate to Critic immediately, review worker instructions
+
+### 2. weak-test-leak
+**Signal**: Weak Test detector finds test cases that don't validate expected behavior
+**Severity**: IMPORTANT
+**Impact**: Test quality degradation, undetected regressions
+**Recovery**: Flag test suite for update, require Tester to strengthen coverage
+
+### 3. docs-surface-drift
+**Signal**: Docs Sync finds examples/APIs in documentation that don't exist in code
+**Severity**: IMPORTANT
+**Impact**: User confusion, broken instructions
+**Recovery**: Sync docs to current code state or update code to match docs
+
+### 4. unreachable-command-claim
+**Signal**: Reachability checker finds command/tool claimed as available but not callable
+**Severity**: CRITICAL
+**Impact**: Expected operations fail at runtime
+**Recovery**: Remove from capabilities or implement the missing tool
+
+### 5. path-escape-false-positive
+**Signal**: Path Guard flags a path as unsafe, but analysis shows it's actually safe
+**Severity**: WARNING
+**Impact**: Valid operations blocked unnecessarily
+**Recovery**: Update Path Guard rules, whitelist safe patterns
+
+### 6. cleanup-file-retention
+**Signal**: Cleanup runner finds unexpected files not deleted after session
+**Severity**: MINOR
+**Impact**: Disk space waste, potential security exposure of temp data
+**Recovery**: Update Cleanup patterns or configure exclusions
+
+### Example Log Entry
+
+```
+## 2026-05-14
+- Swarm@gpt-4.1: weak-test-leak x2 → FLAG: tests/integration.md needs review
+- Swarm@gpt-4.1: docs-surface-drift x1 → updated docs/api.md examples (4 fixes)
+- Swarm@gpt-4.1: unreachable-command-claim x1 → escalated to Coder for fix
+- FLAG: skills/weak-test-detector.md needs update (weak-test-leak threshold too sensitive)
+```
+
+---
+
 <!-- Chronicler appends entries below this line -->
