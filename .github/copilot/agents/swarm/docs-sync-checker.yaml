@@ -1,0 +1,7 @@
+name: docs-sync-checker
+description: Check for documentation and tool-list sync drift
+agent_type: task
+model: gpt-4.1
+role: swarm-worker
+capability_id: docs-sync-checker
+max_retries: 2
