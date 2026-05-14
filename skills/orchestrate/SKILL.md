@@ -67,6 +67,99 @@ lean-ctx-ctx_session load (если есть предыдущая сессия)
 
 ---
 
+## Swarm Mode
+
+### Overview
+
+**Swarm Mode** — специализированный режим диспатча для параллельного выполнения независимых validation и cleanup задач.
+Пять специализированных воркеров анализируют результаты основных агентов, выявляют проблемы и исправляют их автоматически.
+
+### Swarm Workers
+
+| Worker | Model | Type | Назначение |
+|---|---|---|---|
+| 🛡️ **Path Guard** | gpt-4.1 | task | Валидация путей: исключает path escapes, проверяет безопасность |
+| 📋 **Docs Sync** | gpt-4.1 | task | Обнаружение дрейфа документации: синхронизирует docs ↔ код |
+| 🔌 **Reachability** | gpt-4.1 | task | Проверка доступности: команды/tools существуют и вызываемы |
+| 🧪 **Weak Test** | gpt-4.1 | task | Качество тестов: выявляет слабые тесты, требующие улучшения |
+| 🧹 **Cleanup** | gpt-4.1 | task | Очистка файлов: удаляет tmp файлы, лог файлы, артефакты |
+
+### Swarm Dispatch Rules
+
+Режим **Swarm** активируется при следующих условиях:
+
+1. **Post-Implementation Check**: после успешного завершения основной задачи
+   - Path Guard: скканирует пути в коде и тестах
+   - Docs Sync: проверяет обновления документации
+   - Reachability: верифицирует доступность всех команд
+
+2. **Test Quality Gate**: после запуска тестов (Tester завершил)
+   - Weak Test: анализирует покрытие и depth тестов
+   - Если обнаружены проблемы → Flag для обновления test suite
+
+3. **Git Pre-Commit**: перед GitOps (git commit)
+   - Path Guard: финальная валидация
+   - Cleanup: удаляет временные файлы
+   - Если найдены проблемы → блокирует commit, возвращает Coder для фикса
+
+4. **Session Cleanup**: в конце каждой сессии (перед завершением)
+   - Cleanup: очищает все tmp файлы, логи, артефакты
+   - Chronicler: записывает итоги
+
+5. **Swarm Error Recovery**: при обнаружении ошибок (count >= 3)
+   - Соответствующий воркер повторно запускается с debug контекстом
+   - Результат логируется в evolution-log.md
+
+### Escalation Rules
+
+| Сценарий | Действие |
+|---|---|
+| Swarm worker returns ERROR | Вызвать Critic для анализа, затем повторить (max 2 попытки) |
+| Conflict между воркерами | Critic синтезирует результаты (Path Guard vs Reachability) |
+| Error count >= 3 | FLAG в Chronicler → рекомендация обновить skill |
+
+### Handoff Envelope (Swarm Contract)
+
+Каждый swarm воркер возвращает стандартизованный ответ:
+
+```yaml
+status: success|error|needs_review
+worker: path-guard|docs-sync|reachability|weak-test|cleanup
+issues_found:
+  - severity: critical|warning|info
+    category: <error-type>
+    location: <file:line>
+    description: <что найдено>
+    suggestion: <как исправить>
+actions_taken:
+  - action: <fix|report|flag>
+    details: <что изменилось>
+next_step: proceed|review_required|escalate
+```
+
+### Process Flow
+
+```
+Orchestrator receives task
+    ↓
+[Step 2: Decompose] → [Step 3: Plan] → [Step 4: Dispatch Main Agents]
+    ↓
+[Single/Arena/Ensemble Mode] → agents execute
+    ↓
+[Swarm Mode: Dispatch 5 workers in parallel]
+    ├─ Path Guard: scan paths
+    ├─ Docs Sync: check docs drift
+    ├─ Reachability: verify commands
+    ├─ Weak Test: analyze tests
+    └─ Cleanup: remove temp files
+    ↓
+[Aggregate Swarm Results] → all OK?
+    ├─ NO (issues found) → Critic synthesizes → Coder fixes → Swarm re-runs
+    └─ YES → [Step 5: GitOps] → [Step 6: Chronicler]
+```
+
+---
+
 ## Step 4: Dispatch Agents
 
 ### Single Mode:
