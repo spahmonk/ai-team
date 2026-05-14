@@ -1,0 +1,7 @@
+name: cleanup-runner
+description: Post-task cleanup of temp files and stale artifacts
+agent_type: task
+model: gpt-4.1
+role: swarm-worker
+capability_id: cleanup-runner
+max_retries: 1
