@@ -1,0 +1,7 @@
+name: reachability-checker
+description: Verify commands and tools are executable end-to-end
+agent_type: task
+model: gpt-4.1
+role: swarm-worker
+capability_id: reachability-checker
+max_retries: 2
