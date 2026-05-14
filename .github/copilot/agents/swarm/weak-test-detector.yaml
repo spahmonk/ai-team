@@ -1,0 +1,7 @@
+name: weak-test-detector
+description: Detect smoke-only tests and missing assertions
+agent_type: task
+model: gpt-4.1
+role: swarm-worker
+capability_id: weak-test-detector
+max_retries: 2
