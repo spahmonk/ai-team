@@ -118,24 +118,46 @@ lean-ctx-ctx_session load (если есть предыдущая сессия)
 | Conflict между воркерами | Critic синтезирует результаты (Path Guard vs Reachability) |
 | Error count >= 3 | FLAG в Chronicler → рекомендация обновить skill |
 
-### Handoff Envelope (Swarm Contract)
+### Dispatch Rules (by result_type)
 
-Каждый swarm воркер возвращает стандартизованный ответ:
+Each swarm worker returns a **type-specific result** to enable deterministic routing:
 
-```yaml
-status: success|error|needs_review
-worker: path-guard|docs-sync|reachability|weak-test|cleanup
-issues_found:
-  - severity: critical|warning|info
-    category: <error-type>
-    location: <file:line>
-    description: <что найдено>
-    suggestion: <как исправить>
-actions_taken:
-  - action: <fix|report|flag>
-    details: <что изменилось>
-next_step: proceed|review_required|escalate
-```
+1. **result_type == "path_validation"**
+   - If invalid_paths.length > 0 AND severity == critical
+     → Escalate to Critic with evidence
+   - Else if invalid_paths.length > 0
+     → Route to Coder for remediation
+   - Else
+     → Proceed to next task
+
+2. **result_type == "docs_drift_check"**
+   - If gaps.length > 0
+     → Route to next_action.route (coder/architect)
+   - Else
+     → Log as INFO and proceed
+
+3. **result_type == "reachability_check"**
+   - If unavailable_commands OR unavailable_tools
+     → Escalate to Runner for environment setup
+   - Else
+     → Proceed to next task
+
+4. **result_type == "test_quality_check"**
+   - If weak_tests.length > THRESHOLD (10)
+     → Escalate to Critic (too many issues)
+   - Else if weak_tests.length > 0
+     → Route to Tester with file/line/issue details
+   - Else
+     → Log as PASS and proceed
+
+5. **result_type == "cleanup_complete"**
+   - Always → Proceed (cleanup finished, no further action)
+
+### Error Handling
+
+- Worker timeout → Retry max 1 time
+- Invalid result_type → Escalate to Critic
+- Missing required fields → Retry then escalate
 
 ### Process Flow
 

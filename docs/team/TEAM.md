@@ -48,32 +48,161 @@ Swarm активируется автоматически при:
 
 Каждый воркер возвращает стандартизованный handoff envelope с результатами.
 
-## Handoff Envelope Contract (Swarm Mode)
+## Handoff Envelope Contract (Swarm Mode) — REDESIGNED
 
-Every swarm worker returns a unified envelope to the Orchestrator:
+Each swarm worker returns a **type-specific result** to enable deterministic routing.
 
-```yaml
-handoff:
-  status: ok | needs_escalation | blocked  # required
-  capability: <worker-capability-id>        # path-guard, docs-sync-checker, etc
-  summary: <one-line>                       # brief result
-  artifacts:
-    - type: file | diff | log | metric
-      path: <optional>
-      ref: <optional>
-  findings:
-    - severity: critical | important | minor
-      message: <short>
-      evidence: <file:line or command output>
-  next_action:
-    route: orchestrator | critic | coder | tester | runner
-    reason: <short>
+### path-guard Result Schema
+
+```json
+{
+  "result_type": "path_validation",
+  "valid_paths": ["src/auth.rs", "tests/auth_test.rs"],
+  "invalid_paths": [
+    {
+      "path": "../../../etc/passwd",
+      "reason": "path_escape_detected",
+      "severity": "critical",
+      "evidence": "resolves to /etc/passwd (outside allowed_roots)"
+    }
+  ],
+  "summary": "3 paths validated, 1 escape detected",
+  "next_action": {
+    "route": "orchestrator|critic|coder",
+    "reason": "brief explanation"
+  }
+}
 ```
 
-**Validation Rules:**
-- Missing `status` or `next_action` → retry once, then escalate
-- `status == blocked` → Orchestrator must handle or escalate to Critic
-- `needs_escalation` with evidence → route to suggested capability
+### docs-sync-checker Result Schema
+
+```json
+{
+  "result_type": "docs_drift_check",
+  "surfaces": [
+    {
+      "name": "README",
+      "tools_found": ["semantic_search", "multi_read", "fill"]
+    },
+    {
+      "name": "setup_mcp",
+      "tools_found": ["semantic_search", "multi_read"]
+    },
+    {
+      "name": "MCP_tools",
+      "tools_found": ["semantic_search", "multi_read", "fill", "overview"]
+    },
+    {
+      "name": "help_output",
+      "tools_found": ["semantic_search", "multi_read", "fill"]
+    }
+  ],
+  "gaps": [
+    {
+      "surface1": "MCP_tools",
+      "surface2": "setup_mcp",
+      "missing_tools": ["fill", "overview"],
+      "severity": "important"
+    }
+  ],
+  "summary": "1 drift detected: MCP lists 4 tools but setup_mcp documents 2",
+  "next_action": {
+    "route": "coder|architect",
+    "reason": "Documentation needs update"
+  }
+}
+```
+
+### reachability-checker Result Schema
+
+```json
+{
+  "result_type": "reachability_check",
+  "commands_checked": ["cargo", "npm", "git"],
+  "available_commands": ["cargo", "npm", "git"],
+  "unavailable_commands": [],
+  "tools_checked": ["semantic_search", "multi_read"],
+  "available_tools": ["semantic_search", "multi_read"],
+  "unavailable_tools": [],
+  "summary": "All 3 commands and 2 tools are available and executable",
+  "next_action": {
+    "route": "orchestrator",
+    "reason": "Environment ready"
+  }
+}
+```
+
+### weak-test-detector Result Schema
+
+```json
+{
+  "result_type": "test_quality_check",
+  "files_analyzed": 5,
+  "weak_tests": [
+    {
+      "file": "tests/auth_test.rs",
+      "line": 42,
+      "test_name": "test_login_smoke",
+      "issues": ["no_assertions"],
+      "severity": "important",
+      "suggestion": "Add assert_eq! for expected value"
+    }
+  ],
+  "summary": "Found 2 weak tests in 5 files (40% of tests need hardening)",
+  "next_action": {
+    "route": "tester|coder",
+    "reason": "Tests need assertions"
+  }
+}
+```
+
+### cleanup-runner Result Schema
+
+```json
+{
+  "result_type": "cleanup_complete",
+  "cleanup_targets": ["temp_files", "stale_artifacts"],
+  "files_removed": [
+    {
+      "path": "/tmp/session-xyz.tmp",
+      "age_days": 15,
+      "reason": "temp file older than 7 days"
+    }
+  ],
+  "protected_files": [
+    {
+      "path": "/home/monk/.copilot/session-state/session.db",
+      "reason": "critical file, skipped"
+    }
+  ],
+  "summary": "Cleaned 8 temp files, protected 2 critical files",
+  "next_action": {
+    "route": "orchestrator",
+    "reason": "Cleanup complete"
+  }
+}
+```
+
+### Orchestrator Dispatch Rules (Updated)
+
+The Orchestrator examines `result_type` and `next_action.route` to determine what to do:
+
+```
+result_type == "path_validation" AND next_action.route == "critic"
+  → Escalate to Critic with full invalid_paths list
+
+result_type == "docs_drift_check" AND gaps.length > 0
+  → Route to next_action.route (coder or architect)
+
+result_type == "test_quality_check" AND weak_tests.length > 0
+  → Route to Tester with specific test locations and issues
+
+result_type == "cleanup_complete"
+  → Proceed to next task (cleanup finished)
+
+ANY result with next_action.route == "blocked"
+  → Escalate to Critic with full context
+```
 
 ## Routing Rules
 

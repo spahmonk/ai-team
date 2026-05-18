@@ -15,28 +15,37 @@ Detects drift between README, help text, setup_mcp, and MCP tool-list.
 
 ```json
 {
-  "handoff": {
-    "status": "ok|needs_escalation",
-    "capability": "docs-sync-checker",
-    "summary": "Docs drift detected: 2 tools in MCP but missing in README",
-    "artifacts": [
-      {
-        "type": "diff",
-        "path": "README.md",
-        "ref": "lines 42-48"
-      }
-    ],
-    "findings": [
-      {
-        "severity": "important",
-        "message": "Tool 'fill' listed in MCP but missing from README",
-        "evidence": "README.md has semantic_search, multi_read, overview but not fill"
-      }
-    ],
-    "next_action": {
-      "route": "coder",
-      "reason": "Docs need update to match tool-list"
+  "result_type": "docs_drift_check",
+  "surfaces": [
+    {
+      "name": "README",
+      "tools_found": ["semantic_search", "multi_read", "fill"]
+    },
+    {
+      "name": "setup_mcp",
+      "tools_found": ["semantic_search", "multi_read"]
+    },
+    {
+      "name": "MCP_tools",
+      "tools_found": ["semantic_search", "multi_read", "fill", "overview"]
+    },
+    {
+      "name": "help_output",
+      "tools_found": ["semantic_search", "multi_read", "fill"]
     }
+  ],
+  "gaps": [
+    {
+      "surface1": "MCP_tools",
+      "surface2": "setup_mcp",
+      "missing_tools": ["fill", "overview"],
+      "severity": "important"
+    }
+  ],
+  "summary": "Docs drift detected: 2 tools in MCP but missing in README",
+  "next_action": {
+    "route": "coder",
+    "reason": "Docs need update to match tool-list"
   }
 }
 ```

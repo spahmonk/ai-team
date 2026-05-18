@@ -15,22 +15,20 @@ Validates and normalizes paths against allowlist rules.
 
 ```json
 {
-  "handoff": {
-    "status": "ok|blocked",
-    "capability": "path-guard",
-    "summary": "All paths are within allowed roots",
-    "artifacts": [],
-    "findings": [
-      {
-        "severity": "critical",
-        "message": "Path escape detected: ../../../etc/passwd",
-        "evidence": "../../../etc/passwd resolves to /etc/passwd (outside allowed roots)"
-      }
-    ],
-    "next_action": {
-      "route": "orchestrator",
-      "reason": "Invalid paths detected; user must correct"
+  "result_type": "path_validation",
+  "valid_paths": ["src/auth.rs", "tests/auth_test.rs"],
+  "invalid_paths": [
+    {
+      "path": "../../../etc/passwd",
+      "reason": "path_escape_detected",
+      "severity": "critical",
+      "evidence": "resolves to /etc/passwd (outside allowed_roots)"
     }
+  ],
+  "summary": "2 paths validated, 1 escape detected",
+  "next_action": {
+    "route": "orchestrator|critic|coder",
+    "reason": "Invalid paths detected; user must correct"
   }
 }
 ```

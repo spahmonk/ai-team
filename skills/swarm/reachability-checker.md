@@ -16,22 +16,17 @@ Verifies that claimed commands and tools are actually executable end-to-end.
 
 ```json
 {
-  "handoff": {
-    "status": "ok|blocked",
-    "capability": "reachability-checker",
-    "summary": "Tool 'semantic_search' not found in executable path",
-    "artifacts": [],
-    "findings": [
-      {
-        "severity": "critical",
-        "message": "Command 'cargo' not in PATH or not executable",
-        "evidence": "which cargo returned exit code 1"
-      }
-    ],
-    "next_action": {
-      "route": "runner",
-      "reason": "Environment setup needed; dependencies missing"
-    }
+  "result_type": "reachability_check",
+  "commands_checked": ["cargo", "npm", "git"],
+  "available_commands": ["cargo", "npm", "git"],
+  "unavailable_commands": [],
+  "tools_checked": ["semantic_search", "multi_read"],
+  "available_tools": ["semantic_search", "multi_read"],
+  "unavailable_tools": [],
+  "summary": "All 3 commands and 2 tools are available and executable",
+  "next_action": {
+    "route": "orchestrator",
+    "reason": "Environment ready"
   }
 }
 ```

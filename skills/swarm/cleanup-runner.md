@@ -16,16 +16,25 @@ Performs post-task cleanup: removes temp files, stale artifacts, dangling proces
 
 ```json
 {
-  "handoff": {
-    "status": "ok",
-    "capability": "cleanup-runner",
-    "summary": "Cleaned 42 temp files, 3 stale artifacts",
-    "artifacts": [],
-    "findings": [],
-    "next_action": {
-      "route": "orchestrator",
-      "reason": "Cleanup complete; ready for next task"
+  "result_type": "cleanup_complete",
+  "cleanup_targets": ["temp_files", "stale_artifacts"],
+  "files_removed": [
+    {
+      "path": "/tmp/session-xyz.tmp",
+      "age_days": 15,
+      "reason": "temp file older than 7 days"
     }
+  ],
+  "protected_files": [
+    {
+      "path": "/home/monk/.copilot/session-state/session.db",
+      "reason": "critical file, skipped"
+    }
+  ],
+  "summary": "Cleaned 42 temp files, 3 stale artifacts",
+  "next_action": {
+    "route": "orchestrator",
+    "reason": "Cleanup complete; ready for next task"
   }
 }
 ```

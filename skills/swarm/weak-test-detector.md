@@ -15,28 +15,22 @@ Heuristically detects smoke-only tests, missing assertions, and tautologies.
 
 ```json
 {
-  "handoff": {
-    "status": "ok|needs_escalation",
-    "capability": "weak-test-detector",
-    "summary": "Found 3 weak tests: no assertions, tautologies, or smoke-only",
-    "artifacts": [
-      {
-        "type": "log",
-        "path": "tests/auth_test.rs",
-        "ref": "line 15-22"
-      }
-    ],
-    "findings": [
-      {
-        "severity": "important",
-        "message": "Test has no assertions (smoke-only)",
-        "evidence": "fn test_login() { client.login(...); } ← missing assert!"
-      }
-    ],
-    "next_action": {
-      "route": "tester",
-      "reason": "Weak tests need hardening with real assertions"
+  "result_type": "test_quality_check",
+  "files_analyzed": 5,
+  "weak_tests": [
+    {
+      "file": "tests/auth_test.rs",
+      "line": 42,
+      "test_name": "test_login_smoke",
+      "issues": ["no_assertions"],
+      "severity": "important",
+      "suggestion": "Add assert_eq! for expected value"
     }
+  ],
+  "summary": "Found 3 weak tests: no assertions, tautologies, or smoke-only",
+  "next_action": {
+    "route": "tester",
+    "reason": "Weak tests need hardening with real assertions"
   }
 }
 ```
