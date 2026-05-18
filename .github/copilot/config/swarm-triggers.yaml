@@ -1,0 +1,163 @@
+# .github/copilot/config/swarm-triggers.yaml
+# Defines WHEN and WHERE each Swarm worker is dispatched
+# Version: 1.0
+# Updated: 2026-05-18
+
+swarm_triggers:
+  
+  # TRIGGER #1: Post-Implementation Check
+  # When: After Coder completes feature implementation
+  # Purpose: Validate paths, docs, environment
+  post_implementation:
+    name: "Post-Implementation Check"
+    when:
+      signal: "coder:implementation_complete"
+      context: "feature implementation finished"
+    workers: [path_guard, docs_sync_checker, reachability_checker]
+    execution_order: "sequential"
+    abort_on_failure: true
+    abort_conditions:
+      - "path_guard:result_type == path_validation AND invalid_paths.length > 0 AND severity == critical"
+      - "reachability_checker:result_type == reachability_check AND unavailable_commands.length > 0"
+    escalate_to: "orchestrator"
+    timeout_seconds: 30
+    
+  # TRIGGER #2: Test Quality Gate
+  # When: After Tester runs all tests and they pass
+  # Purpose: Detect weak tests, smoke tests, missing assertions
+  test_quality_gate:
+    name: "Test Quality Gate (Post-Test)"
+    when:
+      signal: "tester:all_tests_pass"
+      context: "test suite completed with 0 failures"
+    workers: [weak_test_detector]
+    execution_order: "parallel"
+    abort_on_failure: false
+    weak_test_threshold: 10  # escalate to Critic if > 10 weak tests
+    minor_threshold: 20       # warn if > 20 weak tests
+    escalate_to: "tester"
+    timeout_seconds: 45
+    
+  # TRIGGER #3: Pre-Commit Check
+  # When: User attempts to commit changes
+  # Purpose: Fast path validation and cleanup
+  pre_commit_check:
+    name: "Pre-Commit Safety Check"
+    when:
+      signal: "user:commit_requested OR git:pre-commit-hook"
+      context: "git commit about to be created"
+    workers: [path_guard, cleanup_runner]
+    execution_order: "sequential"
+    abort_on_failure: true
+    abort_conditions:
+      - "path_guard result indicates path escape"
+    escalate_to: "orchestrator"
+    timeout_seconds: 15
+    
+  # TRIGGER #4: Session End Cleanup
+  # When: Session ends OR 8 hours elapsed
+  # Purpose: Remove stale artifacts, temp files
+  session_end_cleanup:
+    name: "Session Cleanup"
+    when:
+      signal: "session:end_requested OR timer:8h_elapsed"
+      context: "user ending session or timeout"
+    workers: [cleanup_runner]
+    execution_order: "parallel"
+    abort_on_failure: false  # cleanup always completes
+    escalate_to: "none"      # no escalation needed
+    timeout_seconds: 60
+    
+  # TRIGGER #5 (Optional): Periodic Documentation Check
+  # When: Daily (or on-demand)
+  # Purpose: Ensure docs don't drift
+  periodic_docs_check:
+    name: "Daily Documentation Audit"
+    when:
+      signal: "scheduler:daily_audit OR user:docs_check_requested"
+      context: "scheduled docs check"
+    workers: [docs_sync_checker]
+    execution_order: "parallel"
+    abort_on_failure: false
+    escalate_to: "architect"
+    timeout_seconds: 30
+
+# Dispatch Table (Orchestrator uses this to route tasks)
+dispatch_routes:
+  
+  # Map: task_type → worker(s)
+  path_handling:
+    worker: path_guard
+    trigger: post_implementation, pre_commit_check
+    
+  docs_check:
+    worker: docs_sync_checker
+    trigger: post_implementation, periodic_docs_check
+    
+  reachability_check:
+    worker: reachability_checker
+    trigger: post_implementation
+    
+  test_quality:
+    worker: weak_test_detector
+    trigger: test_quality_gate
+    
+  cleanup:
+    worker: cleanup_runner
+    trigger: pre_commit_check, session_end_cleanup
+
+# Escalation Routes (what to do when worker returns escalation)
+escalation_routes:
+  
+  path_escape_detected:
+    route_to: critic
+    reason: "Security issue - path escape attempt"
+    
+  docs_drift_found:
+    route_to: architect
+    reason: "Documentation out of sync with implementation"
+    
+  environment_missing_dependencies:
+    route_to: runner
+    reason: "Required tools not found in environment"
+    
+  weak_tests_over_threshold:
+    route_to: critic
+    reason: "Too many weak tests - needs review"
+    
+  cleanup_failed:
+    route_to: orchestrator
+    reason: "Cleanup encountered issues"
+
+# Configuration for each worker
+worker_config:
+  
+  path_guard:
+    model: gpt-4.1
+    timeout: 15
+    max_retries: 1
+    capability: path-validation
+    
+  docs_sync_checker:
+    model: gpt-4.1
+    timeout: 30
+    max_retries: 1
+    capability: docs-drift-detection
+    
+  reachability_checker:
+    model: gpt-4.1
+    timeout: 20
+    max_retries: 1
+    capability: command-availability
+    
+  weak_test_detector:
+    model: gpt-4.1
+    timeout: 45
+    max_retries: 1
+    capability: test-quality-analysis
+    
+  cleanup_runner:
+    model: gpt-4.1
+    timeout: 60
+    max_retries: 0  # cleanup should not retry
+    capability: cleanup

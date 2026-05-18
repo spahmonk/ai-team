@@ -158,6 +158,60 @@ Orchestrator receives task
     └─ YES → [Step 5: GitOps] → [Step 6: Chronicler]
 ```
 
+## Swarm Dispatch Triggers
+
+Swarm workers are triggered by specific signals from other agents or system events. The trigger table is defined in `.github/copilot/config/swarm-triggers.yaml`.
+
+### Signal Sources
+
+- **coder:implementation_complete** — Coder finished implementing a feature
+- **tester:all_tests_pass** — Tester completed all tests with exit code 0
+- **user:commit_requested** — User attempts git commit
+- **git:pre-commit-hook** — Git pre-commit hook fires
+- **session:end_requested** — User ends session
+- **timer:8h_elapsed** — Session timeout (8 hours)
+- **scheduler:daily_audit** — Daily scheduled check
+- **user:docs_check_requested** — User manually requests docs check
+
+### Orchestrator Routing
+
+```
+User task arrives
+  ↓
+Orchestrator analyzes: Is this a simple, atomic Swarm task?
+  ↓
+  NO → Route to appropriate Architect/Coder/Tester/Critic
+  YES → Load swarm-triggers.yaml
+        ↓
+        Find matching trigger
+        ↓
+        Dispatch worker(s) sequentially or in parallel
+        ↓
+        Receive result_type from worker
+        ↓
+        Use escalation_routes to decide next action
+        ↓
+        Return to user OR escalate
+```
+
+### Example: "Fix path escape in file write"
+
+```
+User: "I need to write to /home/user/safe.txt from within ai-team"
+  ↓
+Orchestrator recognizes: path_handling task
+  ↓
+Loads: dispatch_routes.path_handling → path_guard worker
+  ↓
+Trigger: "pre_commit_check" OR "post_implementation"
+  ↓
+Dispatches: path_guard with allowlist=["/home/monk/Workshop/ai-team", "/home/user"]
+  ↓
+Result: {result_type: "path_validation", valid_paths: ["/home/user/safe.txt"], ...}
+  ↓
+Orchestrator routes to: Coder with green light
+```
+
 ---
 
 ## Step 4: Dispatch Agents
