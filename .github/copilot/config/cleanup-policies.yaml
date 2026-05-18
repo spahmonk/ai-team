@@ -1,0 +1,41 @@
+# Policy-driven retention rules for swarm cleanup-runner.
+# The worker should read these policies instead of relying on one global timeout.
+
+cleanup_policies:
+  tmp:
+    paths:
+      - /tmp
+    patterns:
+      - "*.tmp"
+      - "*.lock"
+      - "*.bak"
+    age_limit_days: 1
+    protected_patterns: []
+    allow_process_cleanup: false
+
+  session_state:
+    paths:
+      - "~/.copilot/session-state"
+    patterns:
+      - "**/*.tmp"
+      - "**/*.log"
+    age_limit_days: 30
+    protected_patterns:
+      - "**/session.db"
+      - "**/plan.md"
+      - "**/checkpoints/**"
+    allow_process_cleanup: false
+
+  build_artifacts:
+    paths:
+      - "build/"
+    patterns:
+      - "*.tmp"
+      - "*.lock"
+      - "*.bak"
+      - "*.o"
+      - "*.a"
+      - "*.so"
+    age_limit_days: 7
+    protected_patterns: []
+    allow_process_cleanup: true

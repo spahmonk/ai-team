@@ -234,6 +234,12 @@ Result: {result_type: "path_validation", valid_paths: ["/home/user/safe.txt"], .
 Orchestrator routes to: Coder with green light
 ```
 
+### Operational Verification
+
+- Cleanup retention rules are defined in `.github/copilot/config/cleanup-policies.yaml`
+- Reachability smoke commands are defined in `.github/copilot/config/reachability-smoke-tests.yaml`
+- Before declaring the swarm surface healthy, run `bash scripts/verify-swarm.sh`
+
 ---
 
 ## Step 4: Dispatch Agents

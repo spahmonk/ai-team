@@ -63,6 +63,17 @@ Swarm Mode workers report errors using standardized categories:
 - FLAG: skills/weak-test-detector.md needs update (weak-test-leak threshold too sensitive)
 ```
 
+## Swarm Monitoring Workflow
+
+1. Append a swarm entry whenever a worker returns one of the categories defined above.
+2. If the same category appears **3 or more times within 7 days**, add a `FLAG:` line naming the skill or config that must be reviewed.
+3. Review swarm entries weekly and classify the required follow-up as one of:
+   - worker skill text update
+   - `.github/copilot/config/*.yaml` policy change
+   - orchestrator routing change
+4. Chronicler should reuse the exact category names from this file so trend counting stays stable.
+5. If a flagged category is intentionally deferred, record the deferral reason in the next weekly log entry.
+
 ---
 
 <!-- Chronicler appends entries below this line -->

@@ -1,29 +1,32 @@
 # Reachability Checker — Swarm Worker
 
-Verifies that claimed commands and tools are actually executable end-to-end.
+Verifies that claimed commands and tools are actually executable end-to-end, including smoke execution.
 
 ## Input
 
 ```json
 {
-  "commands": ["cargo", "npm", "git"],
-  "tools": ["semantic_search", "multi_read", "fill"],
+  "commands": ["git", "bash"],
+  "repo_surfaces": ["skills/orchestrate/SKILL.md", ".github/copilot/config/swarm-triggers.yaml"],
+  "smoke_profile": ".github/copilot/config/reachability-smoke-tests.yaml",
   "project_root": "/home/monk/Workshop/ai-team"
 }
 ```
 
-## Output (Handoff Envelope)
+## Output (Result Schema)
 
 ```json
 {
   "result_type": "reachability_check",
-  "commands_checked": ["cargo", "npm", "git"],
-  "available_commands": ["cargo", "npm", "git"],
+  "commands_checked": ["git", "bash"],
+  "available_commands": ["git", "bash"],
   "unavailable_commands": [],
-  "tools_checked": ["semantic_search", "multi_read"],
-  "available_tools": ["semantic_search", "multi_read"],
+  "smoke_passed_commands": ["git", "bash"],
+  "smoke_failed_commands": [],
+  "tools_checked": ["Swarm Mode", "dispatch_routes"],
+  "available_tools": ["Swarm Mode", "dispatch_routes"],
   "unavailable_tools": [],
-  "summary": "All 3 commands and 2 tools are available and executable",
+  "summary": "All 2 commands passed discovery + smoke checks and required swarm surfaces were found",
   "next_action": {
     "route": "orchestrator",
     "reason": "Environment ready"
@@ -33,8 +36,13 @@ Verifies that claimed commands and tools are actually executable end-to-end.
 
 ## Algorithm
 
-1. For each command: try `which <cmd>` or equivalent
-2. For each tool: check MCP tools/list or CLI help
-3. If command not found, add finding with severity=critical, status=blocked
-4. If tool not found, add finding with severity=critical
-5. Return handoff with status ok/blocked
+1. Load `.github/copilot/config/reachability-smoke-tests.yaml`
+2. For each command:
+   - run `discover` to prove it is in PATH
+   - run `smoke` to prove it executes successfully
+3. For each configured repo surface:
+   - verify the file exists
+   - verify every `required_term` is present
+4. Add command failures to `unavailable_commands` or `smoke_failed_commands`
+5. Add missing surface terms to `unavailable_tools`
+6. Return `result_type: "reachability_check"` with both discovery and smoke results

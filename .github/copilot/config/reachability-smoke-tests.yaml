@@ -1,0 +1,30 @@
+# Smoke checks for swarm reachability-checker.
+# A command is considered reachable only when both discovery and smoke execution succeed.
+
+reachability_smoke_tests:
+  commands:
+    git:
+      discover: "which git"
+      smoke: "git --version"
+      expected_exit_code: 0
+    bash:
+      discover: "which bash"
+      smoke: "bash --version"
+      expected_exit_code: 0
+
+  repo_surfaces:
+    orchestrator_skill:
+      path: "skills/orchestrate/SKILL.md"
+      required_terms:
+        - "Swarm Mode"
+        - "Swarm Dispatch Triggers"
+    trigger_config:
+      path: ".github/copilot/config/swarm-triggers.yaml"
+      required_terms:
+        - "swarm_triggers:"
+        - "dispatch_routes:"
+    worker_catalog:
+      path: "docs/team/TEAM.md"
+      required_terms:
+        - "Swarm Mode Workers"
+        - "Path Guard"

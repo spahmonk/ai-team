@@ -1,18 +1,18 @@
 # Cleanup Runner — Swarm Worker
 
-Performs post-task cleanup: removes temp files, stale artifacts, dangling processes.
+Performs post-task cleanup: removes temp files, stale artifacts, and only explicitly allowed dangling processes.
 
 ## Input
 
 ```json
 {
   "cleanup_targets": ["temp_files", "stale_artifacts", "dangling_processes"],
-  "safe_paths": ["/tmp", "~/.copilot/session-state", "build/"],
+  "policy_file": ".github/copilot/config/cleanup-policies.yaml",
   "project_root": "/home/monk/Workshop/ai-team"
 }
 ```
 
-## Output (Handoff Envelope)
+## Output (Result Schema)
 
 ```json
 {
@@ -21,8 +21,8 @@ Performs post-task cleanup: removes temp files, stale artifacts, dangling proces
   "files_removed": [
     {
       "path": "/tmp/session-xyz.tmp",
-      "age_days": 15,
-      "reason": "temp file older than 7 days"
+      "age_days": 2,
+      "reason": "matched tmp.age_limit_days policy"
     }
   ],
   "protected_files": [
@@ -41,8 +41,12 @@ Performs post-task cleanup: removes temp files, stale artifacts, dangling proces
 
 ## Algorithm
 
-1. Scan safe_paths for temp files (*.tmp, .lock, .bak)
-2. Remove stale artifacts older than 7 days
-3. Kill dangling processes matching project_root
-4. Log all actions
-5. Return handoff with status ok
+1. Load `.github/copilot/config/cleanup-policies.yaml`
+2. For each policy group:
+   - expand configured paths
+   - match only configured file patterns
+   - skip anything matching `protected_patterns`
+   - remove only files older than that group's `age_limit_days`
+3. Attempt process cleanup only when `allow_process_cleanup: true`
+4. Record removed files and protected skips separately
+5. Return `result_type: "cleanup_complete"` with `files_removed` and `protected_files`
