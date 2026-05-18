@@ -52,6 +52,8 @@ check_contains docs/team/TEAM.md "Swarm Mode Workers"
 check_contains docs/team/TEAM.md "Handoff Envelope Contract"
 check_contains docs/team/evolution-log.md "Swarm Error Categories"
 check_contains docs/team/evolution-log.md "Swarm Monitoring Workflow"
+check_file docs/team/swarm-production-pilot.md
+check_contains docs/team/swarm-production-pilot.md "Swarm Production Pilot"
 check_contains skills/orchestrate/SKILL.md "Swarm Mode"
 check_contains skills/orchestrate/SKILL.md "Swarm Dispatch Triggers"
 check_contains skills/orchestrate/SKILL.md "verify-swarm.sh"
