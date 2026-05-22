@@ -1,5 +1,7 @@
 # AI Dev Team — Reference
 
+Для продуктового введения и онбординга см. docs/team/product-overview.md. Этот TEAM.md — более технический справочник для разработчиков.
+
 ## Agents
 
 | Agent | Model | Type | Role |
