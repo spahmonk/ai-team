@@ -12,29 +12,41 @@ Performs post-task cleanup: removes temp files, stale artifacts, and only explic
 }
 ```
 
-## Output (Result Schema)
+## Output (Handoff Envelope)
 
 ```json
 {
-  "result_type": "cleanup_complete",
-  "cleanup_targets": ["temp_files", "stale_artifacts"],
-  "files_removed": [
-    {
-      "path": "/tmp/session-xyz.tmp",
-      "age_days": 2,
-      "reason": "matched tmp.age_limit_days policy"
+  "result": {
+    "result_type": "cleanup_complete",
+    "payload": {
+      "cleanup_targets": ["temp_files", "stale_artifacts"],
+      "files_removed": [
+        {
+          "path": "/tmp/session-xyz.tmp",
+          "age_days": 2,
+          "reason": "matched tmp.age_limit_days policy"
+        }
+      ],
+      "protected_files": [
+        {
+          "path": "/home/monk/.copilot/session-state/session.db",
+          "reason": "critical file, skipped"
+        }
+      ],
+      "summary": "Cleaned 42 temp files, 3 stale artifacts",
+      "next_action": {
+        "route": "orchestrator",
+        "reason": "Cleanup complete; ready for next task"
+      }
     }
-  ],
-  "protected_files": [
-    {
-      "path": "/home/monk/.copilot/session-state/session.db",
-      "reason": "critical file, skipped"
-    }
-  ],
-  "summary": "Cleaned 42 temp files, 3 stale artifacts",
-  "next_action": {
-    "route": "orchestrator",
-    "reason": "Cleanup complete; ready for next task"
+  },
+  "confidence": "high",
+  "escalation": {
+    "needs_full_context": false,
+    "needs_retry": false,
+    "requested_focus_paths": [],
+    "requested_semantic_queries": [],
+    "reason": ""
   }
 }
 ```

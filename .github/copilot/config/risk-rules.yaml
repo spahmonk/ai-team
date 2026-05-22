@@ -1,0 +1,93 @@
+# .github/copilot/config/risk-rules.yaml
+# Deterministic risk classification + gating rules for Orchestrator.
+# Version: 1.0
+# Mode: conservative
+# Updated: 2026-05-20
+
+risk_rules:
+  version: "1.0"
+  mode: "conservative"
+
+  # Determinism: evaluate rules in listed order; first match MAY raise risk.
+  evaluation:
+    order: "listed"
+    allow_multiple_matches: true
+
+  # Enforcement contract (Orchestrator behavior):
+  # - HIGH_RISK always requires explicit user confirmation.
+  # - Confirm token format is deterministic: CONFIRM:<RULE_ID>
+  confirmation:
+    required_for_levels: [HIGH_RISK]
+    token_prefix: "CONFIRM:"
+
+  rules:
+    # 1) git write/push (repo mutation / publishing)
+    - id: HIGH_RISK_GIT_WRITE_PUSH
+      risk_level: HIGH_RISK
+      category: "git"
+      match:
+        command_regex:
+          - "(^|\\s)git\\s+(push|commit|tag|merge|rebase|reset\\s+--hard|update-ref)\\b"
+          - "(^|\\s)git\\s+branch\\s+-D\\b"
+          - "(^|\\s)gh\\s+(pr\\s+merge|repo\\s+delete|release\\s+create)\\b"
+      enforcement:
+        action: "confirm"
+        confirm_token: "CONFIRM:HIGH_RISK_GIT_WRITE_PUSH"
+        rationale: "git write/push changes history or publishes externally."
+
+    # 2) external network access (must ALSO pass allowlist)
+    - id: HIGH_RISK_EXTERNAL_NETWORK
+      risk_level: HIGH_RISK
+      category: "network"
+      match:
+        command_regex:
+          - "(^|\\s)(curl|wget)\\b"
+          - "(^|\\s)(pip|pip3|npm|yarn|pnpm)\\s+(install|add)\\b"
+          - "(^|\\s)go\\s+get\\b"
+          - "(^|\\s)git\\s+clone\\b"
+      enforcement:
+        action: "confirm"
+        confirm_token: "CONFIRM:HIGH_RISK_EXTERNAL_NETWORK"
+        requires_network_allowlist: true
+        allowlist_config: ".github/copilot/config/network-allowlist.yaml"
+        rationale: "Outbound network can exfiltrate data or pull untrusted dependencies."
+
+    # 3) CI/infra changes (explicit file-pattern detection + mandatory gating)
+    - id: HIGH_RISK_CI_INFRA_CHANGES
+      risk_level: HIGH_RISK
+      category: "CI/infra"
+      match:
+        file_globs:
+          - ".github/workflows/**"
+          - ".github/actions/**"
+          - ".circleci/**"
+          - "Jenkinsfile"
+          - "Dockerfile"
+          - "Dockerfile.*"
+          - "docker/**"
+          - "k8s/**"
+          - "helm/**"
+          - "terraform/**"
+          - "**/*.tf"
+          - "**/*.tfvars"
+          - "ansible/**"
+      enforcement:
+        action: "confirm"
+        confirm_token: "CONFIRM:HIGH_RISK_CI_INFRA_CHANGES"
+        mandatory_critic_review: true
+        rationale: "CI/infra changes can impact supply chain, permissions, deployment, and secrets exposure."
+
+    # 4) file deletion (destructive operations)
+    - id: HIGH_RISK_FILE_DELETION
+      risk_level: HIGH_RISK
+      category: "filesystem"
+      match:
+        command_regex:
+          - "(^|\\s)(rm|rmdir|unlink)\\b"
+          - "(^|\\s)git\\s+rm\\b"
+          - "\\s-delete\\b"
+          - "(^|\\s)trash\\b"
+      enforcement:
+        action: "confirm"
+        confirm_token: "CONFIRM:HIGH_RISK_FILE_DELETION"
+        rationale: "Destructive actions are hard to undo; require explicit user intent."

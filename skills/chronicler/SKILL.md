@@ -8,7 +8,7 @@ description: "Documentation agent — records decisions, updates evolution-log, 
 Формат:
 ```json
 {
-  "event_type": "success|error|decision|pattern|finding",
+  "event_type": "success|error|decision|pattern|finding|check_flags",
   "agent": "agent-name",
   "category": "architecture|api|testing|deployment|conventions|dependencies|evolution",
   "key": "short-key",
@@ -16,6 +16,18 @@ description: "Documentation agent — records decisions, updates evolution-log, 
   "error_type": "optional: error classification"
 }
 ```
+
+## Handoff Envelope (LeanCtx)
+По умолчанию Chronicler получает **mediator handoff envelope** или его выжимку (компактно):
+- Соблюдай `budget_lease`.
+- Не сохраняй полный history; фиксируй `context_summary` + `ctx_refs` + ключевые решения.
+- Если факт неоднозначен — верни `confidence` и запроси уточнение/эскалацию (например, дополнительные `focus_paths` или **semantic** queries).
+- Полный контекст — только при `confidence=low`, retry, или high-risk.
+- Если записей много — **compress** до коротких фактов и ссылок.
+- Если эти инструменты недоступны в runtime, работай по тем же принципам:
+  - сначала краткое summary,
+  - затем точечные file refs,
+  - только потом расширение контекста.
 
 ## Process
 
@@ -30,18 +42,39 @@ description: "Documentation agent — records decisions, updates evolution-log, 
 1. Записать в ctx_knowledge: `remember(category=<category>, key=<key>, value=<value>)`.
 2. Сохранить сессию: `lean-ctx-ctx_session` action=finding, value="<category>/<key>: <value>".
 
-### Проверка флагов (вызывается Orchestrator периодически):
+### При event_type = "check_flags" (проверка флагов; вызывается Orchestrator периодически):
 1. `lean-ctx-ctx_knowledge` recall "flag-" → найти все флаги.
 2. Вернуть список флагов с рекомендациями.
 
 ## Output
-```
-## Recorded
-- ctx_knowledge: <category>/<key> = "<value>"
-- evolution-log.md: appended entry
+Ответ **всегда** возвращай с полями верхнего уровня: `result`, `confidence`, `escalation`.
+- `result`: полезная нагрузка.
+  - **Обязательно** добавь routing discriminator: `result.result_type` (канонично).
+  - Во время roll-out допускается legacy top-level `result_type`, но предпочитай каноничную форму.
+- `confidence`: `high|medium|low`.
+- `escalation`: запрос на дополнительные входные данные/контекст (если нужно).
 
-## Flags (if any)
-- FLAG: skills/coder.md needs review (import-path-error x3)
+Шаблон payload (`result`):
+```yaml
+result:
+  result_type: "chronicler:record_complete"  # REQUIRED (canonical)
+  payload: |
+    ## Recorded
+    - ctx_knowledge: <category>/<key> = "<value>"
+    - evolution-log.md: appended entry
+
+    ## Flags (if any)
+    - FLAG: skills/coder.md needs review (import-path-error x3)
+```
+
+Шаблон escalation:
+```yaml
+escalation:
+  needs_full_context: false
+  needs_retry: false
+  requested_focus_paths: []
+  requested_semantic_queries: []
+  reason: ""
 ```
 
 ## Error Handling

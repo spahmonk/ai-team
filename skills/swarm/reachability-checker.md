@@ -13,23 +13,35 @@ Verifies that claimed commands and tools are actually executable end-to-end, inc
 }
 ```
 
-## Output (Result Schema)
+## Output (Handoff Envelope)
 
 ```json
 {
-  "result_type": "reachability_check",
-  "commands_checked": ["git", "bash"],
-  "available_commands": ["git", "bash"],
-  "unavailable_commands": [],
-  "smoke_passed_commands": ["git", "bash"],
-  "smoke_failed_commands": [],
-  "tools_checked": ["Swarm Mode", "dispatch_routes"],
-  "available_tools": ["Swarm Mode", "dispatch_routes"],
-  "unavailable_tools": [],
-  "summary": "All 2 commands passed discovery + smoke checks and required swarm surfaces were found",
-  "next_action": {
-    "route": "orchestrator",
-    "reason": "Environment ready"
+  "result": {
+    "result_type": "reachability_check",
+    "payload": {
+      "commands_checked": ["git", "bash"],
+      "available_commands": ["git", "bash"],
+      "unavailable_commands": [],
+      "smoke_passed_commands": ["git", "bash"],
+      "smoke_failed_commands": [],
+      "tools_checked": ["Swarm Mode", "dispatch_routes"],
+      "available_tools": ["Swarm Mode", "dispatch_routes"],
+      "unavailable_tools": [],
+      "summary": "All 2 commands passed discovery + smoke checks and required swarm surfaces were found",
+      "next_action": {
+        "route": "orchestrator",
+        "reason": "Environment ready"
+      }
+    }
+  },
+  "confidence": "high",
+  "escalation": {
+    "needs_full_context": false,
+    "needs_retry": false,
+    "requested_focus_paths": [],
+    "requested_semantic_queries": [],
+    "reason": ""
   }
 }
 ```

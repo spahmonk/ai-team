@@ -1,0 +1,196 @@
+# .github/copilot/config/handoff-envelope.yaml
+# LeanCtx handoff envelope schema for Mediator -> Orchestrator -> specialist communication.
+# Version: 1.0
+# Updated: 2026-05-20
+
+handoff_envelope_schema:
+  version: "1.0"
+
+  # Three-stage protocol:
+  # 1) intake envelope (user → mediator)
+  # 2) mediator_to_orchestrator envelope (mediator → orchestrator)
+  # 3) mediator_handoff envelope (orchestrator → specialist)
+  envelopes:
+
+    intake:
+      description: "Normalized user request created by Mediator"
+      required_fields:
+        - request_id
+        - task
+        - success_criteria
+        - constraints
+        - risk
+      fields:
+        request_id: {type: string, example: "req-2026-05-20-001"}
+        task: {type: string}
+        success_criteria: {type: string}
+        constraints: {type: list, items: string}
+        risk:
+          type: object
+          fields:
+            level: {type: enum, values: [low, medium, high]}
+            reasons: {type: list, items: string}
+
+    mediator_to_orchestrator:
+      description: "Compact handoff packet from Mediator to Orchestrator"
+      required_fields:
+        - request_id
+        - user_task
+        - task_normalized
+        - context_summary
+        - focus_paths
+        - ctx_refs
+        - budget_lease
+        - risk
+        - confidence
+        - escalation
+      fields:
+        request_id: {type: string}
+        user_task: {type: string}
+        task_normalized: {type: string}
+        context_summary: {type: string, max_chars: 1500}
+        focus_paths: {type: list, items: string}
+        ctx_refs:
+          type: list
+          items:
+            type: object
+            fields:
+              path: {type: string}
+              lines: {type: string, example: "12-48"}
+              note: {type: string}
+        semantic_queries: {type: list, items: string}
+        budget_lease:
+          type: object
+          fields:
+            tool_calls_max: {type: int, example: 8}
+            wall_time_seconds: {type: int, example: 120}
+            context_token_budget: {type: int, example: 1200}
+        risk:
+          type: object
+          fields:
+            level: {type: enum, values: [low, medium, high]}
+            reasons: {type: list, items: string}
+        confidence: {type: enum, values: [high, medium, low]}
+        escalation:
+          type: object
+          fields:
+            needs_full_context: {type: boolean}
+            needs_retry: {type: boolean}
+            requested_focus_paths: {type: list, items: string}
+            requested_semantic_queries: {type: list, items: string}
+            reason: {type: string}
+        routing_hint:
+          type: object
+          fields:
+            target_agent: {type: string, example: "orchestrator"}
+            reason: {type: string}
+            suggested_dispatch_mode: {type: enum, values: [single, arena, ensemble]}
+      notes:
+        - "confidence is required because mediator routing and escalation are confidence-driven."
+        - "escalation should be explicit even when empty so retries and focused follow-ups stay deterministic."
+
+    mediator_handoff:
+      description: "Compact handoff (no full history by default)"
+      required_fields:
+        - request_id
+        - agent
+        - task
+        - context_summary
+        - focus_paths
+        - ctx_refs
+        - budget_lease
+        - risk
+      fields:
+        request_id: {type: string}
+        agent: {type: string, example: "scout|coder|runner|tester|critic|chronicler"}
+        task: {type: string}
+
+        # Keep this short; if you need more, request escalation (see escalation rules below).
+        context_summary: {type: string, max_chars: 1500}
+        focus_paths: {type: list, items: string}
+
+        # References to source context (paths + line ranges or tool-produced references).
+        ctx_refs:
+          type: list
+          items:
+            type: object
+            fields:
+              path: {type: string}
+              lines: {type: string, example: "12-48"}
+              note: {type: string}
+
+        # Optional: queries used to locate context via semantic search.
+        semantic_queries: {type: list, items: string}
+
+        # The specialist MUST stay within this lease; request an escalation instead of dumping history.
+        budget_lease:
+          type: object
+          fields:
+            tool_calls_max: {type: int, example: 12}
+            wall_time_seconds: {type: int, example: 180}
+            context_token_budget: {type: int, example: 2000}
+
+        # How the context pack was produced (helps reproducibility).
+        context_pack:
+          type: object
+          fields:
+            method: {type: enum, values: [manual, lean-ctx-ctx_fill, lean-ctx-ctx_compress]}
+            notes: {type: string}
+
+        risk:
+          type: object
+          fields:
+            level: {type: enum, values: [low, medium, high]}
+            reasons: {type: list, items: string}
+
+  # Expected response fields from specialists.
+  specialist_response:
+    # Routing discriminator (required; rollout/backward compatibility):
+    # Specialists MUST provide a routing discriminator in ONE of these forms:
+    # - Canonical: `result.result_type`
+    # - Legacy: top-level `result_type` (deprecated; accepted during rollout)
+    #
+    # Deterministic normalization rule:
+    # - effective_result_type = `result.result_type` if present
+    # - else effective_result_type = top-level `result_type`
+    # - if both are present, Orchestrator MUST use canonical and ignore legacy
+    required_fields:
+      - result
+      - confidence
+      - escalation
+    required_one_of:
+      - "result.result_type"
+      - "result_type"
+    normalization:
+      effective_result_type:
+        prefer: "result.result_type"
+        fallback: "result_type"
+        on_both_present: "use canonical; ignore legacy"
+    fields:
+      # Preferred target for routing metadata:
+      # - `result.result_type` (canonical)
+      # - top-level `result_type` (deprecated; accepted during rollout)
+      result:
+        type: object
+        fields:
+          result_type: {type: string, description: "Routing discriminator (canonical)."}
+      result_type: {type: string, deprecated: true, description: "Legacy routing discriminator; accepted during rollout."}
+      confidence: {type: enum, values: [high, medium, low]}
+      escalation:
+        type: object
+        fields:
+          needs_full_context: {type: boolean}
+          needs_retry: {type: boolean}
+          requested_focus_paths: {type: list, items: string}
+          requested_semantic_queries: {type: list, items: string}
+          reason: {type: string}
+
+  escalation_rules:
+    # Full context is allowed ONLY in these cases.
+    allow_full_context_when:
+      - "confidence == low"
+      - "needs_retry == true"
+      - "risk.level == high"
+
+    # Otherwise keep it compact and rely on ctx_refs + focused follow-ups.
+    default_behavior: "compact handoff; no full history"

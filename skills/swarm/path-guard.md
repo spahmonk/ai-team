@@ -15,20 +15,32 @@ Validates and normalizes paths against allowlist rules.
 
 ```json
 {
-  "result_type": "path_validation",
-  "valid_paths": ["src/auth.rs", "tests/auth_test.rs"],
-  "invalid_paths": [
-    {
-      "path": "../../../etc/passwd",
-      "reason": "path_escape_detected",
-      "severity": "critical",
-      "evidence": "resolves to /etc/passwd (outside allowed_roots)"
+  "result": {
+    "result_type": "path_validation",
+    "payload": {
+      "valid_paths": ["src/auth.rs", "tests/auth_test.rs"],
+      "invalid_paths": [
+        {
+          "path": "../../../etc/passwd",
+          "reason": "path_escape_detected",
+          "severity": "critical",
+          "evidence": "resolves to /etc/passwd (outside allowed_roots)"
+        }
+      ],
+      "summary": "2 paths validated, 1 escape detected",
+      "next_action": {
+        "route": "critic",
+        "reason": "Invalid paths detected; user must correct"
+      }
     }
-  ],
-  "summary": "2 paths validated, 1 escape detected",
-  "next_action": {
-    "route": "orchestrator|critic|coder",
-    "reason": "Invalid paths detected; user must correct"
+  },
+  "confidence": "high",
+  "escalation": {
+    "needs_full_context": false,
+    "needs_retry": false,
+    "requested_focus_paths": [],
+    "requested_semantic_queries": [],
+    "reason": ""
   }
 }
 ```
