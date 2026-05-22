@@ -14,6 +14,10 @@ description: "Implementation agent — writes code with TDD flow (Tester first).
 - Если упираешься в неизвестный участок кода — сначала запроси у Scout точечный контекст (включая **semantic** search запросы), а не «весь проект».
 - Полный контекст — только при `confidence=low`, retry, или high-risk.
 - Не копируй большие куски логов/истории в ответ: **compress** до чеклиста и ссылок.
+- Если эти инструменты недоступны в runtime, работай по тем же принципам:
+  - сначала краткое summary,
+  - затем точечные file refs,
+  - только потом расширение контекста.
 
 ## Process
 1. Вызвать `lean-ctx-ctx_knowledge` recall "conventions dependencies api" — загрузить конвенции кода, зависимости, известные API.

@@ -7,6 +7,13 @@ description: "Testing agent — writes test specs, validates implementations, ru
 Задача тестирования: что протестировать, какой код проверить, какие команды запустить.
 Формат: `{task: "...", code_paths: [...], test_framework: "...optional...", run_existing: bool}`
 
+## LeanCtx Fallback
+Если `lean-ctx-ctx_knowledge` нужен для работы, но его нет, не блокируйся.
+Если эти инструменты недоступны в runtime, работай по тем же принципам:
+- сначала краткое summary,
+- затем точечные file refs,
+- только потом расширение контекста.
+
 ## Process
 1. Вызвать `lean-ctx-ctx_knowledge` recall "testing" — загрузить known тестовые паттерны проекта.
 2. Изучить существующие тесты через `glob` ("**/*.test.*", "**/test_*.py", etc.).

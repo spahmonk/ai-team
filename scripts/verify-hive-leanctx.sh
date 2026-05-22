@@ -17,7 +17,7 @@ check_file() {
 check_contains() {
   local path="$1"
   local pattern="$2"
-  grep -q "$pattern" "$path" || fail "missing pattern '$pattern' in $path"
+  grep -Fq "$pattern" "$path" || fail "missing pattern '$pattern' in $path"
 }
 
 check_file skills/mediator/SKILL.md
@@ -50,6 +50,32 @@ check_contains skills/mediator/SKILL.md "lean-ctx-first"
 check_contains skills/mediator/SKILL.md "lean-ctx-ctx_read"
 check_contains skills/mediator/SKILL.md "lean-ctx-ctx_compress"
 check_contains skills/orchestrate/SKILL.md "Deterministic Policy Gate"
+check_contains .github/copilot/config/handoff-envelope.yaml "mediator_to_orchestrator:"
+check_contains .github/copilot/config/handoff-envelope.yaml "required_fields:"
+check_contains .github/copilot/config/handoff-envelope.yaml "        - confidence"
+check_contains .github/copilot/config/handoff-envelope.yaml "        - escalation"
+check_contains .github/copilot/config/handoff-envelope.yaml 'confidence: {type: enum, values: [high, medium, low]}'
+check_contains .github/copilot/config/handoff-envelope.yaml "escalation:"
+check_contains .github/copilot/config/model-selection.yaml "tier_transition_semantics:"
+check_contains .github/copilot/config/model-selection.yaml 'bump_one_tier: "Apply tier_transitions exactly once per evaluation; multiple triggers never skip tiers."'
+check_contains .github/copilot/config/model-selection.yaml 'candidate_selection: "After transition, pick the cheapest candidate that satisfies the resulting tier and constraints."'
+check_contains .github/copilot/config/model-selection.yaml "tier_transitions:"
+check_contains .github/copilot/config/model-selection.yaml "cheap: standard"
+check_contains .github/copilot/config/model-selection.yaml "standard: premium"
+check_contains .github/copilot/config/model-selection.yaml "premium: premium"
+for skill in \
+  skills/orchestrate/SKILL.md \
+  skills/architect/SKILL.md \
+  skills/scout/SKILL.md \
+  skills/coder/SKILL.md \
+  skills/tester/SKILL.md \
+  skills/chronicler/SKILL.md
+do
+  check_contains "$skill" "Если эти инструменты недоступны в runtime"
+  check_contains "$skill" "сначала краткое summary"
+  check_contains "$skill" "затем точечные file refs"
+  check_contains "$skill" "только потом расширение контекста"
+done
 check_contains README.md "Mediator"
 check_contains README.md "skill mediator"
 check_contains docs/team/TEAM.md "Mediator"

@@ -13,6 +13,10 @@ description: "Research agent — gathers context, reads files, searches codebase
 - Работай от `context_summary`, `focus_paths`, `ctx_refs`.
 - Если контекста мало — запроси конкретику (пути или **semantic** query). Полный контекст — только при `confidence=low`, retry, или high-risk.
 - Если вывод может получиться длинным — **compress** его до списка находок/ссылок (без больших вставок текста).
+- Если эти инструменты недоступны в runtime, работай по тем же принципам:
+  - сначала краткое summary,
+  - затем точечные file refs,
+  - только потом расширение контекста.
 
 ## Process
 1. Вызвать `lean-ctx-ctx_knowledge` recall по ключевым словам задачи — загрузить известные факты.

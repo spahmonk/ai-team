@@ -17,7 +17,7 @@ check_file() {
 check_contains() {
   local path="$1"
   local pattern="$2"
-  grep -q "$pattern" "$path" || fail "missing pattern '$pattern' in $path"
+  grep -Fq "$pattern" "$path" || fail "missing pattern '$pattern' in $path"
 }
 
 for skill in \
@@ -60,6 +60,16 @@ do
   check_file "$config"
 done
 
+check_contains .github/copilot/config/swarm-triggers.yaml "result.result_type"
+check_contains .github/copilot/config/swarm-triggers.yaml "top-level \`result_type\`"
+check_contains .github/copilot/config/swarm-triggers.yaml "path_guard:result.result_type == path_validation AND result.payload.invalid_paths[severity=critical].length > 0 AND result.payload.next_action.route == critic"
+check_contains .github/copilot/config/swarm-triggers.yaml "reachability_checker:result.result_type == reachability_check"
+check_contains .github/copilot/config/swarm-triggers.yaml "result.payload.invalid_paths[severity=critical].length > 0"
+check_contains .github/copilot/config/swarm-triggers.yaml "result.payload.unavailable_commands.length > 0"
+check_contains .github/copilot/config/swarm-triggers.yaml "result.payload.next_action.route == critic"
+check_contains .github/copilot/config/swarm-triggers.yaml "path_guard:effective_result_type == path_validation AND result.payload.invalid_paths[severity=critical].length > 0 AND result.payload.next_action.route == critic"
+check_contains .github/copilot/config/swarm-triggers.yaml "canonical envelope shape"
+
 check_contains docs/team/TEAM.md "Swarm Mode Workers"
 check_contains docs/team/TEAM.md "Handoff Envelope Contract"
 check_contains docs/team/evolution-log.md "Swarm Error Categories"
@@ -69,6 +79,8 @@ check_contains docs/team/swarm-production-pilot.md "Swarm Production Pilot"
 check_contains skills/orchestrate/SKILL.md "Swarm Mode"
 check_contains skills/orchestrate/SKILL.md "Swarm Dispatch Triggers"
 check_contains skills/orchestrate/SKILL.md "verify-swarm.sh"
+check_contains skills/orchestrate/SKILL.md "result.payload.invalid_paths[severity=critical].length > 0"
+check_contains skills/orchestrate/SKILL.md "result.payload.weak_tests.length > THRESHOLD (10)"
 check_contains docs/team/TEAM.md '"confidence"'
 check_contains docs/team/TEAM.md '"escalation"'
 

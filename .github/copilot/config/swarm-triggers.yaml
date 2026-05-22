@@ -4,6 +4,12 @@
 # Updated: 2026-05-18
 
 swarm_triggers:
+  # Routing contract:
+  # - canonical envelope shape: `result: { result_type: "...", payload: {...} }`
+  # - canonical routing key: `result.result_type`
+  # - canonical abort predicates read worker-specific fields from `result.payload.*`
+  # - legacy fallback: top-level `result_type`
+  # - normalization: `effective_result_type` prefers canonical, then falls back to top-level `result_type`
   
   # TRIGGER #1: Post-Implementation Check
   # When: After Coder completes feature implementation
@@ -17,8 +23,8 @@ swarm_triggers:
     execution_order: "sequential"
     abort_on_failure: true
     abort_conditions:
-      - "path_guard:result_type == path_validation AND invalid_paths.length > 0 AND severity == critical"
-      - "reachability_checker:result_type == reachability_check AND unavailable_commands.length > 0"
+      - "path_guard:result.result_type == path_validation AND result.payload.invalid_paths[severity=critical].length > 0 AND result.payload.next_action.route == critic"
+      - "reachability_checker:result.result_type == reachability_check AND result.payload.unavailable_commands.length > 0"
     escalate_to: "orchestrator"
     timeout_seconds: 30
     
@@ -50,7 +56,7 @@ swarm_triggers:
     execution_order: "sequential"
     abort_on_failure: true
     abort_conditions:
-      - "path_guard result indicates path escape"
+      - "path_guard:result.result_type == path_validation AND result.payload.invalid_paths[severity=critical].length > 0 AND result.payload.next_action.route == critic"
     escalate_to: "orchestrator"
     timeout_seconds: 15
     
@@ -128,6 +134,10 @@ escalation_routes:
   cleanup_failed:
     route_to: orchestrator
     reason: "Cleanup encountered issues"
+
+compatibility_examples:
+  canonical_abort_key: "path_guard:result.result_type == path_validation AND result.payload.invalid_paths[severity=critical].length > 0 AND result.payload.next_action.route == critic"
+  normalized_abort_key: "path_guard:effective_result_type == path_validation AND result.payload.invalid_paths[severity=critical].length > 0 AND result.payload.next_action.route == critic"
 
 # Configuration for each worker
 worker_config:

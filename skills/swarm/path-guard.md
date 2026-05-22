@@ -29,7 +29,7 @@ Validates and normalizes paths against allowlist rules.
       ],
       "summary": "2 paths validated, 1 escape detected",
       "next_action": {
-        "route": "orchestrator|critic|coder",
+        "route": "critic",
         "reason": "Invalid paths detected; user must correct"
       }
     }

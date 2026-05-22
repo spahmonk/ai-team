@@ -55,8 +55,9 @@ network_allowlist:
         schemes: ["https"]
 
     # Explicit blocks
-    # Ordering matters: SAFE_LOCALHOST is intentionally above this rule, so
-    # first-match-wins still allows local HTTP during development.
+    # Ordering matters because match_semantics is first-match-wins:
+    # SAFE_LOCALHOST must stay above this rule so loopback HTTP remains allowed,
+    # while all other cleartext HTTP still matches this block rule.
     - id: BLOCK_CLEARTEXT_HTTP
       action: block
       reason: "Cleartext outbound HTTP is blocked."

@@ -24,6 +24,10 @@ description: "Documentation agent — records decisions, updates evolution-log, 
 - Если факт неоднозначен — верни `confidence` и запроси уточнение/эскалацию (например, дополнительные `focus_paths` или **semantic** queries).
 - Полный контекст — только при `confidence=low`, retry, или high-risk.
 - Если записей много — **compress** до коротких фактов и ссылок.
+- Если эти инструменты недоступны в runtime, работай по тем же принципам:
+  - сначала краткое summary,
+  - затем точечные file refs,
+  - только потом расширение контекста.
 
 ## Process
 

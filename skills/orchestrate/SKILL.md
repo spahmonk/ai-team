@@ -52,6 +52,11 @@ lean-ctx-ctx_knowledge recall: "<ключевые слова из задачи>"
 lean-ctx-ctx_session load (если есть предыдущая сессия)
 ```
 
+Если эти инструменты недоступны в runtime, работай по тем же принципам:
+- сначала краткое summary,
+- затем точечные file refs,
+- только потом расширение контекста.
+
 ---
 
 ## Step 1.5: Deterministic Policy Gate (Conservative)
@@ -172,6 +177,7 @@ lean-ctx-ctx_session load (если есть предыдущая сессия)
 **Envelope note (routing):**
 - Worker payloads are routed via the canonical envelope shape: `result: { result_type: "...", payload: {...} }`
 - The envelope MUST also include top-level fields: `confidence` and `escalation`
+- Abort/routing predicates must inspect worker-specific fields via `result.payload.*`
 - Backward compatibility: legacy workers may return `result_type` at top-level (flat). In that case treat it as `result.result_type`.
 
 Canonical swarm worker output (required):
@@ -192,29 +198,29 @@ escalation:
 Each swarm worker returns a **type-specific result** to enable deterministic routing:
 
 1. **effective_result_type == "path_validation"**
-   - If invalid_paths.length > 0 AND severity == critical
+   - If result.payload.invalid_paths[severity=critical].length > 0 AND result.payload.next_action.route == critic
      → Escalate to Critic with evidence
-   - Else if invalid_paths.length > 0
+   - Else if result.payload.invalid_paths.length > 0
      → Route to Coder for remediation
    - Else
      → Proceed to next task
 
 2. **effective_result_type == "docs_drift_check"**
-   - If gaps.length > 0
-     → Route to next_action.route (coder/architect)
+   - If result.payload.gaps.length > 0
+     → Route to result.payload.next_action.route (coder/architect)
    - Else
      → Log as INFO and proceed
 
 3. **effective_result_type == "reachability_check"**
-   - If unavailable_commands OR unavailable_tools
+   - If result.payload.unavailable_commands.length > 0 OR result.payload.unavailable_tools.length > 0
      → Escalate to Runner for environment setup
    - Else
      → Proceed to next task
 
 4. **effective_result_type == "test_quality_check"**
-   - If weak_tests.length > THRESHOLD (10)
+   - If result.payload.weak_tests.length > THRESHOLD (10)
      → Escalate to Critic (too many issues)
-   - Else if weak_tests.length > 0
+   - Else if result.payload.weak_tests.length > 0
      → Route to Tester with file/line/issue details
    - Else
      → Log as PASS and proceed

@@ -42,6 +42,8 @@ handoff_envelope_schema:
         - ctx_refs
         - budget_lease
         - risk
+        - confidence
+        - escalation
       fields:
         request_id: {type: string}
         user_task: {type: string}
@@ -68,12 +70,24 @@ handoff_envelope_schema:
           fields:
             level: {type: enum, values: [low, medium, high]}
             reasons: {type: list, items: string}
+        confidence: {type: enum, values: [high, medium, low]}
+        escalation:
+          type: object
+          fields:
+            needs_full_context: {type: boolean}
+            needs_retry: {type: boolean}
+            requested_focus_paths: {type: list, items: string}
+            requested_semantic_queries: {type: list, items: string}
+            reason: {type: string}
         routing_hint:
           type: object
           fields:
             target_agent: {type: string, example: "orchestrator"}
             reason: {type: string}
             suggested_dispatch_mode: {type: enum, values: [single, arena, ensemble]}
+      notes:
+        - "confidence is required because mediator routing and escalation are confidence-driven."
+        - "escalation should be explicit even when empty so retries and focused follow-ups stay deterministic."
 
     mediator_handoff:
       description: "Compact handoff (no full history by default)"

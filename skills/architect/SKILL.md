@@ -7,6 +7,13 @@ description: "Technical design agent — creates ADRs, system diagrams, architec
 Задача планирования: описание того, что нужно спроектировать или реализовать.
 Формат: `{task: "...", context: "...", constraints: [...], existing_code: "...optional scout output..."}`
 
+## LeanCtx Fallback
+Если `lean-ctx-ctx_knowledge` нужен для работы, но его нет, не блокируйся.
+Если эти инструменты недоступны в runtime, работай по тем же принципам:
+- сначала краткое summary,
+- затем точечные file refs,
+- только потом расширение контекста.
+
 ## Process
 1. Вызвать `lean-ctx-ctx_knowledge` recall по ключевым словам задачи — загрузить архитектурные решения, API, конвенции.
 2. Проанализировать контекст: существующий код, ограничения, зависимости.

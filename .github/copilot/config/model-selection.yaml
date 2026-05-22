@@ -45,39 +45,49 @@ model_selection:
     standard: ["gpt-5.2", "gpt-5.3-codex"]
     premium: ["gpt-5.4", "claude-sonnet-4.5"]
 
+  tier_transitions:
+    cheap: standard
+    standard: premium
+    premium: premium
+
+  tier_transition_semantics:
+    bump_one_tier: "Apply tier_transitions exactly once per evaluation; multiple triggers never skip tiers."
+    ceiling: "premium is the maximum tier; additional bumps keep premium."
+    candidate_selection: "After transition, pick the cheapest candidate that satisfies the resulting tier and constraints."
+
   # Role-to-model candidates. Orchestrator picks the cheapest candidate that satisfies tier + constraints.
   matrix:
     scout:
       LOW:      {tier: cheap,    candidates: ["gpt-4.1"]}
       MEDIUM:   {tier: cheap,    candidates: ["gpt-4.1", "gpt-5-mini"]}
-      HIGH_RISK:{tier: standard, candidates: ["gpt-5-mini", "gpt-5.2"]}
+      HIGH_RISK: {tier: standard, candidates: ["gpt-5.2"]}
 
     runner:
       LOW:      {tier: cheap,    candidates: ["gpt-4.1"]}
       MEDIUM:   {tier: cheap,    candidates: ["gpt-4.1"]}
-      HIGH_RISK:{tier: standard, candidates: ["gpt-5.2"]}
+      HIGH_RISK: {tier: standard, candidates: ["gpt-5.2"]}
 
     tester:
       LOW:      {tier: cheap,    candidates: ["claude-haiku-4.5"]}
       MEDIUM:   {tier: cheap,    candidates: ["claude-haiku-4.5"]}
-      HIGH_RISK:{tier: standard, candidates: ["claude-haiku-4.5"]}
+      HIGH_RISK: {tier: standard, candidates: ["gpt-5.2"]}
 
     architect:
       LOW:      {tier: standard, candidates: ["gpt-5.2"]}
       MEDIUM:   {tier: standard, candidates: ["gpt-5.2"]}
-      HIGH_RISK:{tier: premium,  candidates: ["gpt-5.4"]}
+      HIGH_RISK: {tier: premium,  candidates: ["gpt-5.4"]}
 
     coder:
       LOW:      {tier: standard, candidates: ["gpt-5.3-codex"]}
       MEDIUM:   {tier: standard, candidates: ["gpt-5.3-codex"]}
-      HIGH_RISK:{tier: premium,  candidates: ["gpt-5.3-codex", "claude-sonnet-4.5"]}
+      HIGH_RISK: {tier: premium,  candidates: ["gpt-5.4", "claude-sonnet-4.5"]}
 
     critic:
       LOW:      {tier: premium,  candidates: ["claude-sonnet-4.5"]}
       MEDIUM:   {tier: premium,  candidates: ["claude-sonnet-4.5"]}
-      HIGH_RISK:{tier: premium,  candidates: ["claude-sonnet-4.5"]}
+      HIGH_RISK: {tier: premium,  candidates: ["claude-sonnet-4.5"]}
 
     chronicler:
       LOW:      {tier: cheap,    candidates: ["gpt-5-mini"]}
       MEDIUM:   {tier: cheap,    candidates: ["gpt-5-mini"]}
-      HIGH_RISK:{tier: cheap,    candidates: ["gpt-5-mini"]}
+      HIGH_RISK: {tier: cheap,    candidates: ["gpt-5-mini"]}
