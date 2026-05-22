@@ -17,43 +17,55 @@ Detects drift between README, help text, setup_mcp, and MCP tool-list.
 
 ```json
 {
-  "result_type": "docs_drift_check",
-  "surfaces": [
-    {
-      "name": "README",
-      "tools_found": ["semantic search", "fill", "multi_read"],
-      "tool_count": 3
-    },
-    {
-      "name": "setup_mcp",
-      "tools_found": ["semantic_search", "semantic_fill"],
-      "tool_count": 2
-    },
-    {
-      "name": "MCP_tools",
-      "tools_found": ["semantic_search", "semantic_fill", "overview"],
-      "tool_count": 3
-    },
-    {
-      "name": "help_output",
-      "tools_found": ["semantic_search", "fill", "multi_read"],
-      "tool_count": 3
+  "result": {
+    "result_type": "docs_drift_check",
+    "payload": {
+      "surfaces": [
+        {
+          "name": "README",
+          "tools_found": ["semantic search", "fill", "multi_read"],
+          "tool_count": 3
+        },
+        {
+          "name": "setup_mcp",
+          "tools_found": ["semantic_search", "semantic_fill"],
+          "tool_count": 2
+        },
+        {
+          "name": "MCP_tools",
+          "tools_found": ["semantic_search", "semantic_fill", "overview"],
+          "tool_count": 3
+        },
+        {
+          "name": "help_output",
+          "tools_found": ["semantic_search", "fill", "multi_read"],
+          "tool_count": 3
+        }
+      ],
+      "gaps": [
+        {
+          "tool_name": "multi_read",
+          "missing_in_surface": "setup_mcp",
+          "severity": "CRITICAL",
+          "confidence": 0.92,
+          "evidence": "Tool documented in README but no matching entry in setup_mcp.rs"
+        }
+      ],
+      "overall_confidence": 0.90,
+      "summary": "Found 1 critical gap: 'multi_read' documented in README but missing in setup_mcp",
+      "next_action": {
+        "route": "coder",
+        "reason": "Documentation needs update to match implementation"
+      }
     }
-  ],
-  "gaps": [
-    {
-      "tool_name": "multi_read",
-      "missing_in_surface": "setup_mcp",
-      "severity": "CRITICAL",
-      "confidence": 0.92,
-      "evidence": "Tool documented in README but no matching entry in setup_mcp.rs"
-    }
-  ],
-  "overall_confidence": 0.90,
-  "summary": "Found 1 critical gap: 'multi_read' documented in README but missing in setup_mcp",
-  "next_action": {
-    "route": "coder",
-    "reason": "Documentation needs update to match implementation"
+  },
+  "confidence": "high",
+  "escalation": {
+    "needs_full_context": false,
+    "needs_retry": false,
+    "requested_focus_paths": [],
+    "requested_semantic_queries": [],
+    "reason": ""
   }
 }
 ```
@@ -160,28 +172,40 @@ Gap severity based on:
 
 ### Phase 6: Return Results
 
-Return result_type: "docs_drift_check" with gap details
+Return canonical envelope with `result.result_type: "docs_drift_check"` and gap details
 
 ```json
 {
-  "result_type": "docs_drift_check",
-  "surfaces": [
-    {"name": "README", "tools_found": [...], "tool_count": 3},
-    {"name": "setup_mcp", "tools_found": [...], "tool_count": 2},
-    ...
-  ],
-  "gaps": [
-    {
-      "tool_name": "multi_read",
-      "missing_in_surface": "setup_mcp",
-      "severity": "CRITICAL",
-      "confidence": 0.92,
-      "evidence": "Tool documented in README but no matching entry in setup_mcp.rs"
+  "result": {
+    "result_type": "docs_drift_check",
+    "payload": {
+      "surfaces": [
+        {"name": "README", "tools_found": [...], "tool_count": 3},
+        {"name": "setup_mcp", "tools_found": [...], "tool_count": 2},
+        ...
+      ],
+      "gaps": [
+        {
+          "tool_name": "multi_read",
+          "missing_in_surface": "setup_mcp",
+          "severity": "CRITICAL",
+          "confidence": 0.92,
+          "evidence": "Tool documented in README but no matching entry in setup_mcp.rs"
+        }
+      ],
+      "overall_confidence": 0.90,
+      "summary": "Found 1 drift: 'multi_read' in README but not in setup_mcp",
+      "next_action": {"route": "coder", "reason": "Docs need update"}
     }
-  ],
-  "overall_confidence": 0.90,
-  "summary": "Found 1 drift: 'multi_read' in README but not in setup_mcp",
-  "next_action": {"route": "coder", "reason": "Docs need update"}
+  },
+  "confidence": "high",
+  "escalation": {
+    "needs_full_context": false,
+    "needs_retry": false,
+    "requested_focus_paths": [],
+    "requested_semantic_queries": [],
+    "reason": ""
+  }
 }
 ```
 

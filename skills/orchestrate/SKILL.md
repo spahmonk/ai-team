@@ -15,7 +15,31 @@ description: "AI Dev Team orchestrator — receives task, decomposes, dispatches
 ---
 
 ## Input
-Задача от пользователя. Формат свободный — пользователь описывает что нужно сделать.
+По умолчанию Orchestrator получает **structured handoff** от Mediator, а не сырой пользовательский ввод.
+
+Предпочтительный формат:
+```yaml
+request_id: "req-..."
+user_task: "<оригинальный запрос>"
+task_normalized: "<краткая формулировка>"
+context_summary: "<сжатый контекст>"
+focus_paths: []
+ctx_refs: []
+semantic_queries: []
+budget_lease:
+  tool_calls_max: 8
+  wall_time_seconds: 120
+  context_token_budget: 1200
+risk:
+  level: low|medium|high
+  reasons: []
+routing_hint:
+  target_agent: "orchestrator"
+  reason: "<почему handoff нужен>"
+  suggested_dispatch_mode: single|arena|ensemble
+```
+
+Legacy fallback: если Mediator недоступен, допускается свободный пользовательский ввод, но structured handoff — canonical path.
 
 ---
 
@@ -27,6 +51,26 @@ description: "AI Dev Team orchestrator — receives task, decomposes, dispatches
 lean-ctx-ctx_knowledge recall: "<ключевые слова из задачи>"
 lean-ctx-ctx_session load (если есть предыдущая сессия)
 ```
+
+---
+
+## Step 1.5: Deterministic Policy Gate (Conservative)
+
+Перед любым диспатчем/выполнением действий загрузи и применяй **детерминированные** policy-конфиги:
+
+- `.github/copilot/config/risk-rules.yaml` — HIGH_RISK правила (git write/push, external network, CI/infra, file deletion)
+- `.github/copilot/config/network-allowlist.yaml` — network allowlist (safe/confirm/block; **no match = block**)
+- `.github/copilot/config/model-selection.yaml` — binding матрица выбора model (strategy: **cheapest-match** + escalation triggers)
+
+### Enforcement (обязательные правила)
+- **HIGH_RISK**: если правило сработало, НЕ выполняй действие, пока пользователь явно не подтвердит токеном вида `CONFIRM:<RULE_ID>`.
+- **CI/infra**: любые изменения файлов, совпадающих с CI/infra паттернами из `risk-rules.yaml`, всегда требуют confirm gating и эскалации на Critic перед GitOps.
+- **Network**: любой внешний запрос обязан матчиться allowlist-правилу; действия:
+  - `safe` → можно продолжать
+  - `confirm` → продолжать только после `CONFIRM:NETWORK`
+  - `block` → отказ
+  - **no match = block**
+- **Model**: выбор модели должен быть **binding** по `model-selection.yaml`; по умолчанию cheapest-match, эскалация по триггерам (high risk, low confidence, широкая зона изменений).
 
 ---
 
@@ -120,9 +164,34 @@ lean-ctx-ctx_session load (если есть предыдущая сессия)
 
 ### Dispatch Rules (by result_type)
 
+**Compatibility rule (canonical vs legacy):**
+- `effective_result_type = result.result_type` (canonical)
+- if missing → `effective_result_type = result_type` (legacy, top-level)
+- if both missing → treat as **invalid result_type** (see Error Handling → "Invalid result_type")
+
+**Envelope note (routing):**
+- Worker payloads are routed via the canonical envelope shape: `result: { result_type: "...", payload: {...} }`
+- The envelope MUST also include top-level fields: `confidence` and `escalation`
+- Backward compatibility: legacy workers may return `result_type` at top-level (flat). In that case treat it as `result.result_type`.
+
+Canonical swarm worker output (required):
+```yaml
+result:
+  result_type: "path_validation"
+  payload:
+    valid_paths: ["/home/user/safe.txt"]
+confidence: high
+escalation:
+  needs_full_context: false
+  needs_retry: false
+  requested_focus_paths: []
+  requested_semantic_queries: []
+  reason: ""
+```
+
 Each swarm worker returns a **type-specific result** to enable deterministic routing:
 
-1. **result_type == "path_validation"**
+1. **effective_result_type == "path_validation"**
    - If invalid_paths.length > 0 AND severity == critical
      → Escalate to Critic with evidence
    - Else if invalid_paths.length > 0
@@ -130,19 +199,19 @@ Each swarm worker returns a **type-specific result** to enable deterministic rou
    - Else
      → Proceed to next task
 
-2. **result_type == "docs_drift_check"**
+2. **effective_result_type == "docs_drift_check"**
    - If gaps.length > 0
      → Route to next_action.route (coder/architect)
    - Else
      → Log as INFO and proceed
 
-3. **result_type == "reachability_check"**
+3. **effective_result_type == "reachability_check"**
    - If unavailable_commands OR unavailable_tools
      → Escalate to Runner for environment setup
    - Else
      → Proceed to next task
 
-4. **result_type == "test_quality_check"**
+4. **effective_result_type == "test_quality_check"**
    - If weak_tests.length > THRESHOLD (10)
      → Escalate to Critic (too many issues)
    - Else if weak_tests.length > 0
@@ -150,7 +219,7 @@ Each swarm worker returns a **type-specific result** to enable deterministic rou
    - Else
      → Log as PASS and proceed
 
-5. **result_type == "cleanup_complete"**
+5. **effective_result_type == "cleanup_complete"**
    - Always → Proceed (cleanup finished, no further action)
 
 ### Error Handling
@@ -229,7 +298,7 @@ Trigger: "pre_commit_check" OR "post_implementation"
   ↓
 Dispatches: path_guard with allowlist=["/home/monk/Workshop/ai-team", "/home/user"]
   ↓
-Result: {result_type: "path_validation", valid_paths: ["/home/user/safe.txt"], ...}
+Result: {result: {result_type: "path_validation", payload: {valid_paths: ["/home/user/safe.txt"], ...}}, confidence: high, escalation: {needs_full_context: false, needs_retry: false, requested_focus_paths: [], requested_semantic_queries: [], reason: ""}}
   ↓
 Orchestrator routes to: Coder with green light
 ```

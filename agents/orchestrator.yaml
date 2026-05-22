@@ -1,10 +1,9 @@
 name: orchestrator
-description: Main coordinator — receives user tasks, decomposes, dispatches agents, aggregates results
+description: Main coordinator — receives mediator handoffs, decomposes, dispatches agents, aggregates results
 model: gpt-5.4
 agent_type: general-purpose
 role: plan
 skill: skills/orchestrate.md
-entry_point: true
 dispatch_modes:
   - single
   - arena

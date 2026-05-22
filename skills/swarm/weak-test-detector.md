@@ -17,44 +17,56 @@ Heuristically detects smoke-only tests, missing assertions, and tautologies.
 
 ```json
 {
-  "result_type": "test_quality_check",
-  "files_analyzed": 5,
-  "weak_tests": [
-    {
-      "file": "tests/auth_test.rs",
-      "line": 42,
-      "test_name": "test_login_smoke",
-      "language": "rust",
-      "issues": [
+  "result": {
+    "result_type": "test_quality_check",
+    "payload": {
+      "files_analyzed": 5,
+      "weak_tests": [
         {
-          "type": "no_assertions",
-          "confidence": "HIGH",
-          "message": "Test has no assert/expect macro calls",
-          "suggestion": "Add assert! or assert_eq! to verify behavior"
+          "file": "tests/auth_test.rs",
+          "line": 42,
+          "test_name": "test_login_smoke",
+          "language": "rust",
+          "issues": [
+            {
+              "type": "no_assertions",
+              "confidence": "HIGH",
+              "message": "Test has no assert/expect macro calls",
+              "suggestion": "Add assert! or assert_eq! to verify behavior"
+            }
+          ],
+          "severity": "important"
+        },
+        {
+          "file": "tests/auth_test.rs",
+          "line": 58,
+          "test_name": "test_login_tautology",
+          "language": "rust",
+          "issues": [
+            {
+              "type": "tautology_assertion",
+              "confidence": "HIGH",
+              "message": "assert_eq!(x, x) — comparing value to itself",
+              "suggestion": "Compare to expected value instead: assert_eq!(x, expected_value)"
+            }
+          ],
+          "severity": "important"
         }
       ],
-      "severity": "important"
-    },
-    {
-      "file": "tests/auth_test.rs",
-      "line": 58,
-      "test_name": "test_login_tautology",
-      "language": "rust",
-      "issues": [
-        {
-          "type": "tautology_assertion",
-          "confidence": "HIGH",
-          "message": "assert_eq!(x, x) — comparing value to itself",
-          "suggestion": "Compare to expected value instead: assert_eq!(x, expected_value)"
-        }
-      ],
-      "severity": "important"
+      "summary": "Found 2 weak tests in 5 files (40% of tests need hardening)",
+      "next_action": {
+        "route": "tester",
+        "reason": "Tests need proper assertions"
+      }
     }
-  ],
-  "summary": "Found 2 weak tests in 5 files (40% of tests need hardening)",
-  "next_action": {
-    "route": "tester",
-    "reason": "Tests need proper assertions"
+  },
+  "confidence": "high",
+  "escalation": {
+    "needs_full_context": false,
+    "needs_retry": false,
+    "requested_focus_paths": [],
+    "requested_semantic_queries": [],
+    "reason": ""
   }
 }
 ```

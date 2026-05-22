@@ -30,6 +30,18 @@ do
   check_file "$skill"
 done
 
+for worker_skill in \
+  skills/swarm/path-guard.md \
+  skills/swarm/docs-sync-checker.md \
+  skills/swarm/reachability-checker.md \
+  skills/swarm/weak-test-detector.md \
+  skills/swarm/cleanup-runner.md
+do
+  check_contains "$worker_skill" '"confidence"'
+  check_contains "$worker_skill" '"escalation"'
+  check_contains "$worker_skill" '"result_type"'
+done
+
 for agent in \
   .github/copilot/agents/swarm/path-guard.yaml \
   .github/copilot/agents/swarm/docs-sync-checker.yaml \
@@ -57,5 +69,12 @@ check_contains docs/team/swarm-production-pilot.md "Swarm Production Pilot"
 check_contains skills/orchestrate/SKILL.md "Swarm Mode"
 check_contains skills/orchestrate/SKILL.md "Swarm Dispatch Triggers"
 check_contains skills/orchestrate/SKILL.md "verify-swarm.sh"
+check_contains docs/team/TEAM.md '"confidence"'
+check_contains docs/team/TEAM.md '"escalation"'
+
+check_file scripts/verify-hive-leanctx.sh
+check_file scripts/verify-hive-leanctx.ps1
+check_contains README.md "skill mediator"
+check_contains docs/team/TEAM.md "Mediator"
 
 echo "Swarm verification passed."

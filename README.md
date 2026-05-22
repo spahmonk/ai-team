@@ -1,12 +1,13 @@
 # AI Dev Team — Copilot CLI Plugin
 
-9 специализированных агентов для разработки с оркестрацией через один скилл.
+10 специализированных агентов для разработки с cheap-mediator-first оркестрацией.
 
 ## Агенты
 
 | Агент | Модель | Роль |
 |---|---|---|
-| **Orchestrator** | gpt-5.4 | Главная точка входа, разбивает задачи, диспетчеризует |
+| **Mediator** | gpt-5-mini | Главная точка входа, дешёвый triage, compact handoff |
+| **Orchestrator** | gpt-5.4 | Координатор после handoff, разбивает задачи, диспетчеризует |
 | **Architect** | gpt-5.2 | Технические решения, ADR, дизайн системы |
 | **Coder** | gpt-5.3-codex | Реализация кода (TDD flow) |
 | **Critic** | claude-sonnet-4.5 | Ревью, синтез Arena/Ensemble |
@@ -26,11 +27,28 @@ curl -sL https://raw.githubusercontent.com/spahmonk/ai-team/master/install.sh | 
 
 ## Использование
 
-```
-skill orchestrate
+```text
+skill mediator
 ```
 
-Затем описать задачу на русском или английском — оркестратор сам разобьёт на подзадачи и делегирует нужным агентам.
+`skill orchestrate` остаётся доступным как прямой expert path, но по умолчанию теперь рекомендуется **Mediator**.
+
+Затем описать задачу на русском или английском — mediator соберёт минимальный контекст, применит risk/model policies и передаст компактный handoff в orchestrator или узкому агенту.
+
+## Что изменилось в v2.1
+
+- **cheap mediator by default**
+- **lean-ctx-first / semantic compression** вместо пересылки полной истории
+- **deterministic risk gates** для git/network/CI-infra/file deletion
+- **binding model selection** с правилом cheapest-match
+- **conservative rollout** для снижения ошибок
+
+## Проверка
+
+```bash
+bash scripts/verify-swarm.sh
+bash scripts/verify-hive-leanctx.sh
+```
 
 ## Режимы диспетчеризации
 
