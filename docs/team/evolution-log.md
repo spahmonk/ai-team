@@ -76,4 +76,10 @@ Swarm Mode workers report errors using standardized categories:
 
 ---
 
+## Upstream Intake Note
+
+Помимо swarm monitoring, входом для maintainer review могут быть curated client export summaries. Они считаются valid intake source только после maintainer review и не заменяют основной Chronicler-owned журнал swarm категорий. См. runbook: `docs/team/maintainer-evolution-runbook.md`.
+
+Если maintainer принимает такой summary как источник upstream follow-up, результат review может быть отражён в `docs/team/evolution-log.md` как maintainer-reviewed note через тот же Chronicler/ctx_knowledge flow. Любой repo-side evolution change по-прежнему начинается только после такого human review.
+
 <!-- Chronicler appends entries below this line -->

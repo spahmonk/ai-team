@@ -1,6 +1,6 @@
 # AI Dev Team — Copilot CLI Plugin
 
-Для краткого и понятного введения в продукт (онбординг и быстрый старт) см. docs/team/product-overview.md.
+Для краткого и понятного введения в продукт (онбординг и быстрый старт) см. [docs/team/product-overview.md](docs/team/product-overview.md).
 
 10 специализированных агентов для разработки с cheap-mediator-first оркестрацией.
 
@@ -66,3 +66,9 @@ agents/         ← YAML конфиги агентов
 install.sh      ← установщик
 ```
 
+## Документация по эволюции
+
+- [Модель и границы эволюции](docs/team/evolution-strategy.md)
+- [Экспорт локальных логов для клиентов](docs/team/client-log-export.md)
+- [Приём и обработка curated export для maintainers](docs/team/maintainer-evolution-runbook.md)
+- [Журнал эволюции и accepted incidents](docs/team/evolution-log.md)
