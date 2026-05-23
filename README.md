@@ -1,5 +1,7 @@
 # AI Dev Team — Copilot CLI Plugin
 
+Для краткого и понятного введения в продукт (онбординг и быстрый старт) см. docs/team/product-overview.md.
+
 10 специализированных агентов для разработки с cheap-mediator-first оркестрацией.
 
 ## Агенты
@@ -63,3 +65,4 @@ skills/         ← 9 SKILL.md (Copilot CLI формат)
 agents/         ← YAML конфиги агентов
 install.sh      ← установщик
 ```
+
