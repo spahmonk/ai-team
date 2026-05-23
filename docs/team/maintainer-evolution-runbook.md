@@ -22,7 +22,18 @@
 
 Если в одном export есть несколько разных причин, не пытайтесь насильно свести всё к одному bucket на весь документ: лучше разбить export на несколько инцидентов и классифицировать их отдельно.
 
-Эти пять buckets — maintainer-facing intake classification. Они шире, чем runtime categories из `docs/team/evolution-log.md`, и нужны не для замены swarm taxonomy, а для решения, какой тип repo-side follow-up нужен. Удобная рабочая привязка такая: `docs-surface-drift` обычно попадает в `docs problem`; `routing-loop` — в `routing problem`; `weak-test-leak` по умолчанию относите к `skill problem`, а в `config/policy problem` переносите только если корень проблемы в threshold, guardrail или policy; `unreachable-command-claim`, `path-escape-false-positive` и `cleanup-file-retention` по умолчанию относите к `config/policy problem`, если только review не показывает, что проблему создал текст skill или operator guidance. Если summary не даёт общего upstream action, используйте `local-only client issue` даже тогда, когда локальный симптом напоминает известную swarm category.
+Эти пять buckets — maintainer-facing intake classification. Они шире, чем runtime categories из `docs/team/evolution-log.md`, и нужны не для замены swarm taxonomy, а для решения, какой тип repo-side follow-up нужен.
+
+| Swarm category | Default bucket | Note |
+| --- | --- | --- |
+| `docs-surface-drift` | `docs problem` | Обычно связан с несоответствием docs и кода. |
+| `routing-loop` | `routing problem` | Обычно указывает на неверный handoff или выбор исполнителя. |
+| `weak-test-leak` | `skill problem` | В `config/policy problem` переносите только если корень в threshold, guardrail или policy. |
+| `unreachable-command-claim` | `config/policy problem` | Если review не показывает, что проблему создал text skill или operator guidance. |
+| `path-escape-false-positive` | `config/policy problem` | Обычно это вопрос правил, а не локального клиента. |
+| `cleanup-file-retention` | `config/policy problem` | Обычно это вопрос cleanup/policy, а не локального клиента. |
+
+Если summary не даёт общего upstream action, используйте `local-only client issue` даже тогда, когда локальный симптом напоминает известную swarm category.
 
 ## How to decide local-only vs upstream issue
 
@@ -55,7 +66,7 @@ Repo-side evolution остаётся human-controlled и проходит вру
 2. Maintainer классифицирует сигналы и отделяет `local-only client issue` от кандидатов в upstream work.
 3. Для принятых upstream incidents maintainer формулирует конкретное изменение в репозитории: docs update, skill text update, config/policy update или routing change.
 4. Изменение выполняется через обычный repo workflow — отдельный diff, review и понятный follow-up в истории репозитория.
-5. После этого maintainer передаёт краткий результат review в существующий Chronicler/ctx_knowledge logging flow для `docs/team/evolution-log.md`, чтобы было видно, какой intake привёл к какому repo-side действию, не меняя human-controlled характер самого решения.
+5. После этого maintainer передаёт краткий результат review в существующий Chronicler/ctx_knowledge logging flow для `docs/team/evolution-log.md`, чтобы было видно, какой intake привёл к какому repo-side действию, не меняя human-controlled характер самого решения. Этот handoff остаётся manual today.
 
 Важно: сам факт получения export не означает автоматического изменения repo. Сначала review, потом решение, и только затем ручное изменение репозитория.
 
