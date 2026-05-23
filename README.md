@@ -4,9 +4,9 @@
 
 ## Документация по эволюции
 
-- Модель и границы эволюции: `docs/team/evolution-strategy.md`
-- Экспорт локальных логов для клиентов: `docs/team/client-log-export.md`
-- Приём и обработка curated export для maintainers: `docs/team/maintainer-evolution-runbook.md`
+- [Модель и границы эволюции](docs/team/evolution-strategy.md)
+- [Экспорт локальных логов для клиентов](docs/team/client-log-export.md)
+- [Приём и обработка curated export для maintainers](docs/team/maintainer-evolution-runbook.md)
 
 10 специализированных агентов для разработки с cheap-mediator-first оркестрацией.
 
