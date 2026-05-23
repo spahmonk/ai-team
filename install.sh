@@ -75,4 +75,4 @@ EOF
 
 echo ""
 echo "✅  ai-team plugin installed!"
-echo "   Restart Copilot CLI, then run:  skill orchestrate"
+echo "   Restart Copilot CLI, then run:  skill mediator"
