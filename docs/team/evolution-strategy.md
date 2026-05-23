@@ -1,113 +1,115 @@
 # AI Team Evolution Strategy
 
-This document explains how AI Team learns from agent activity without turning raw logs into automatic product changes.
+Этот документ описывает, как AI Team учится на активности агентов, не превращая сырые логи в автоматические изменения продукта.
 
-## Why evolution exists
+## Зачем нужна эволюция
 
-Evolution exists so the team can improve from real usage instead of depending only on guesses.
+Эволюция нужна, чтобы команда улучшалась на основе реального использования, а не только догадок.
 
-The goal is simple:
+Цель простая:
 
-- reduce repeated mistakes
-- preserve useful patterns
-- keep the system understandable
-- let maintainers decide what becomes durable
+- уменьшать повторяющиеся ошибки
+- сохранять полезные шаблоны
+- держать систему понятной
+- оставлять решение о долговечных изменениях за сопровождающими
 
-## Two evolution loops
+## Два контура эволюции
 
-There are two separate loops:
+Здесь есть два разных контура:
 
-1. **Client-side evolution**
-   - helps the local installation get better at its own work
-   - uses recent activity to improve guidance, summaries, and local behavior
+1. **Эволюция на стороне клиента**
+   - помогает локальной установке лучше выполнять свою работу
+   - использует свежую активность для улучшения подсказок, сводок и локального поведения
 
-2. **Repository-side evolution**
-   - helps the upstream project improve shared docs, skills, and conventions
-   - uses curated exports, not raw logs
+2. **Эволюция на стороне репозитория**
+   - помогает общему проекту улучшать общие docs, skills и conventions
+   - использует curated exports, а не сырые логи
 
-These loops are related, but they are not the same system.
+Эти контуры связаны, но это не одна и та же система.
 
-## Client-side evolution
+## Эволюция на стороне клиента
 
-Client-side evolution is about the local install learning from what happened recently.
+Эволюция на стороне клиента — это обучение локальной установки на недавних событиях.
 
-A single local event stream can help the client installation by showing:
+Один локальный поток событий помогает, потому что показывает:
 
-- what the agent tried
-- what failed
-- what worked repeatedly
-- which guidance was confusing
+- что агент пытался сделать
+- что сломалось
+- что стабильно сработало
+- какая подсказка оказалась неясной
 
-This is where short-lived raw logs are most useful. They support immediate debugging, local summaries, and temporary analysis.
+Именно здесь short-lived raw logs наиболее полезны: они помогают с немедленным debug, локальными summaries и временным analysis.
 
-## Repository-side evolution
+## Эволюция на стороне репозитория
 
-Repository-side evolution is about improving the shared project.
+Эволюция на стороне репозитория — это улучшение общего проекта.
 
-The same event stream can help the repository only through curated export. That export should be reviewed, edited, and made explicit before it becomes part of the repo.
+Тот же поток событий может помочь репозиторию только через curated export. Такой export нужно review, edit и явно зафиксировать, прежде чем он станет частью repo.
 
-Important boundaries:
+Важные границы:
 
-- raw logs are not the same thing as long-lived learnings
-- the repository should not ingest private or noisy event history directly
-- repo-side evolution remains human-controlled in this phase
+- raw logs — это не то же самое, что long-lived learnings
+- repo не должен напрямую ingest private или noisy event history
+- на этом этапе repo-side evolution остаётся human-controlled
 
-## Log lifecycle and retention
+## Жизненный цикл и retention логов
 
-Retention should be read in plain language:
+Retention стоит понимать буквально:
 
 - **raw local logs -> short-lived**
 - **local summarized learnings -> longer-lived**
 - **curated exports -> explicit maintainer-facing artifacts**
 
-That means:
+Это означает:
 
-- keep raw logs only as long as they are needed for local troubleshooting or near-term analysis
-- keep summarized learnings longer when they are useful across sessions
-- keep curated exports as deliberate documents that maintainers can inspect and edit
+- хранить raw logs только пока они нужны для local troubleshooting или near-term analysis
+- хранить summarized learnings дольше, если они полезны между сессиями
+- хранить curated exports как осознанные документы, которые maintainers могут inspect и edit
 
-## Log location principles
+## Принципы размещения логов
 
-Logs should not live inside user project repositories.
+Логи не должны жить внутри пользовательских project repositories.
 
-They should live in plugin-local or home-local install space, so the project tree stays clean and the logs stay tied to the install that produced them.
+Им место в plugin-local или home-local install space, чтобы project tree оставался чистым, а логи были привязаны к той установке, которая их создала.
 
-This document does not lock the design to a specific runtime path yet. The exact storage path will be decided when the implementation exists.
+Этот документ не фиксирует design на конкретный runtime path. Точный storage path будет выбран, когда появится implementation.
 
-## Privacy and safety boundaries
+## Границы privacy и safety
 
-The default rule is conservative:
+Правило по умолчанию — conservative:
 
-- do not treat logs as public by default
-- do not export raw event streams automatically
-- do not use logs to bypass normal review or consent
-- do not store secrets, tokens, or sensitive project data in long-lived learnings
-- do not assume every local event should become shared knowledge
+- не считать логи public by default
+- не export raw event streams автоматически
+- не использовать логи, чтобы обходить обычный review или consent
+- не хранить secrets, tokens или sensitive project data в long-lived learnings
+- не предполагать, что каждое local event должно стать shared knowledge
 
-If something is meant to leave the local client, it should be curated first.
+Если что-то должно покинуть local client, сначала это нужно curated.
 
-## What is manual today
+## Что сегодня вручную
 
-Today, evolution is manual.
+Сегодня evolution выполняется вручную.
 
-Maintainers decide:
+Сопровождающие решают:
 
-- what to review
-- what to summarize
-- what to export
-- what to keep
-- what to discard
+- что review
+- что summarize
+- что export
+- что keep
+- что discard
 
-That review step is the control point for this phase.
+Принятые инциденты фиксируются в `docs/team/evolution-log.md`.
 
-## What may become automated later
+Этот review step — контрольная точка текущей фазы.
 
-Later, some low-risk steps may be automated, but only after they are well understood.
+## Что может стать автоматизированным позже
 
-Possible future automation could include:
+Позже некоторые low-risk steps могут быть automated, но только после того, как они будут хорошо поняты.
 
-- generating local summaries from recent logs
-- flagging repeated issues for maintainer review
-- preparing draft curated exports for human approval
+Возможная будущая automation:
 
-Automatic telemetry or automatic export is out of scope for this cycle.
+- генерация local summaries из recent logs
+- пометка повторяющихся issues для maintainer review
+- подготовка draft curated exports для human approval
+
+Automatic telemetry и automatic export находятся вне scope этого цикла.
