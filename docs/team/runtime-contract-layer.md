@@ -1,42 +1,57 @@
-# Runtime contract layer
+# Runtime contract layer (слой контрактов runtime)
 
-This document explains the runtime contract layer used by the `ai-team` agent system (Lean-CTX Hive v2.1).
-The goal is to make agent-to-agent handoffs stable, machine-readable, and resilient to environment variance.
+Этот документ описывает слой контрактов, который делает взаимодействие «агент ↔ агент» и «агент ↔ локальное ядро» устойчивым, машинно‑читаемым и проверяемым.
 
-## Why it exists
+Контрактный слой намеренно **не является транспортом**. Это набор:
 
-The runtime contract layer is the thin, explicit agreement between:
+- форматов (envelope, profile),
+- семантики (что означают поля),
+- fallback‑правил (как деградировать предсказуемо),
+- и стабильных ключей (что нельзя переименовывать без миграции).
 
-- callers (Mediator / Orchestrator / workers), and
-- receivers (other agents, validators, or downstream consumers of agent output).
+## Что считается runtime‑контрактом (поверхности)
 
-It exists because multi-agent systems fail in predictable ways when the interface is implicit:
+В текущей поставке `ai-team` есть несколько публичных контрактных поверхностей:
 
-1. Handoffs drift into prose.
-   - Free-form text makes routing brittle and hard to validate.
-2. Tool availability is not guaranteed.
-   - In different environments, a tool may be missing, blocked by policy, or error.
-3. Debugging becomes nondeterministic.
-   - Without a stable envelope, "what happened" is spread across chat text.
-4. Security posture is weaker.
-   - Without a strict interface, it is easier to leak raw context or accept untrusted instructions.
+1) **Handoff envelope** — каноническая оболочка для машинных результатов (особенно для Swarm‑воркеров и валидаторов).
 
-The contract layer is intentionally not a new transport engine. It is a format + semantics + fallback rules
-that can be adopted incrementally.
+2) **Project profile** — локальный JSON‑профиль проекта (см. `docs/team/project-profile.md`).
+   Он даёт минимально‑достаточные факты: repo shape, toolchains, команды build/test/lint и т.п.
 
-## Canonical envelope
+3) **Role cards** — производные «карточки ролей» из project profile.
+   Это runtime‑артефакт для маршрутизации и планирования: одна и та же структура должна читаться одинаково любым агентом.
+   Важно: термин используется как строковый маркер — **role card**.
 
-All machine-to-machine outputs MUST be wrapped in a canonical envelope.
-The envelope is designed to be:
+## Зачем этот слой нужен
 
-- stable (required keys are consistent),
-- extensible (additive fields are allowed),
-- validatable (cheap to lint/grep and easy to parse),
-- routing-friendly (explicit "what next?" guidance).
+Мульти‑агентные системы ломаются предсказуемо, когда интерфейс «в голове»:
 
-### Envelope shape (canonical)
+1. Handoff дрейфует в прозу.
+   - Свободный текст тяжело валидировать и маршрутизировать.
+2. Инструменты/среда не гарантированы.
+   - В разных окружениях tools могут отсутствовать или быть заблокированы policy.
+3. Debug становится недетерминированным.
+   - «Что произошло» размазано по сообщениям и частичным выводам.
+4. Падает безопасность.
+   - Без явных форматов проще утечь сырому контексту или принять инъекцию как «инструкцию».
 
-The canonical envelope used in `ai-team` is:
+Контрактный слой делает output:
+
+- дешёвым для проверки (grep/parse),
+- стабильным для downstream automation,
+- и понятным для эскалации (что читать/что повторить).
+
+## Канонический envelope
+
+Любой машинно‑машинный результат **должен** возвращаться в каноническом envelope.
+Он должен быть:
+
+- стабильным (обязательные ключи постоянны),
+- расширяемым (additive‑поля допускаются),
+- валидируемым (дешёвый lint/grep + простой JSON parse),
+- удобным для роутинга (явное «что дальше» через escalation).
+
+### Форма (canonical)
 
 ```json
 {
@@ -55,158 +70,90 @@ The canonical envelope used in `ai-team` is:
 }
 ```
 
-### Required semantics
+### Обязательная семантика
 
-- result.result_type
-  - A stable identifier used for routing and downstream handling.
-  - Should be capability-oriented, not implementation-oriented.
-- result.payload
-  - Structured data only.
-  - May include file paths, line numbers, command outputs, refs.
-- confidence
-  - Expresses how safe it is for the caller to proceed without more context.
-- escalation.*
-  - Machine-readable flags for what is missing and how to recover.
+- `result.result_type`
+  - стабильный идентификатор для маршрутизации/обработчиков.
+  - должен описывать capability/результат, а не внутреннюю реализацию.
+- `result.payload`
+  - только структурированные данные (paths, line numbers, command output, refs).
+- `confidence`
+  - насколько безопасно продолжать без дополнительного контекста.
+- `escalation.*`
+  - машинно‑читаемые подсказки «чего не хватает» и «как восстановиться».
 
-### Backwards compatibility
+### Совместимость
 
-During rollout, legacy shapes may appear (for example: older workers returning a flat result_type).
-Compatibility can be tolerated temporarily, but canonical form is required for new or updated workers.
+Во время rollout могут встречаться legacy‑формы.
+Совместимость допускается временно, но новые/обновляемые воркеры должны отдавать canonical envelope.
 
-## Lean-ctx-first path
+## Lean-ctx-first путь
 
-The preferred execution path is lean-ctx-first:
+Предпочтительный путь выполнения — **lean-ctx-first**:
 
-1. Identify intent
-   - Convert user prose into a stable task intent.
-   - Extract constraints (paths, safety rules, "do not commit", etc.).
-2. Acquire context via lean-ctx tools
-   - Prefer semantic recall, compact summaries, and explicit references.
-   - Pull only what is needed for the current step.
-3. Compress and reference
-   - Produce a compact context summary.
-   - Attach ctx_refs / focus paths instead of raw transcript forwarding.
-4. Execute with minimal surface area
-   - Run the smallest set of tool calls necessary.
-   - Record evidence as structured artifacts.
-5. Return canonical envelope
-   - Always return the same envelope shape.
-   - Populate escalation when context is insufficient.
+1. Нормализовать intent
+   - перевести запрос пользователя в стабильную формулировку,
+   - извлечь ограничения (пути, safety rules, «не коммитить», и т.д.).
+2. Собрать контекст через lean-ctx инструменты
+   - вытянуть только нужные файлы/факты,
+   - ссылаться на refs вместо пересылки сырого текста.
+3. Сжать и сослаться
+   - сделать компактный summary,
+   - приложить `ctx_refs`/focus paths.
+4. Выполнить шаг минимальной поверхностью
+   - минимальный набор tool calls,
+   - доказательства в виде структурированных артефактов.
+5. Вернуть canonical envelope
+   - при недостатке контекста честно заполнить escalation.
 
-Why lean-ctx-first matters:
+## Fallback семантика (контракт‑сохранение)
 
-- "Agents forwarding chats" produces high variance, high token cost, and low determinism.
-- "Agents operating on references" is more auditable and stable as conversations grow.
+Fallback — это режим деградации, когда нужный lean-ctx tool:
 
-## Compact fallback semantics
+- отсутствует в runtime,
+- заблокирован policy,
+- или вернул execution error.
 
-Compact fallback is a contract-preserving mode used only for the current step when required lean-ctx tool
-calls are unavailable.
+### Инварианты (что не должно меняться)
 
-### When fallback triggers
+Даже в fallback:
 
-Fallback activates if a required lean-ctx tool call is:
+1. Canonical envelope сохраняется.
+2. Intent сохраняется.
+3. Safety‑поза сохраняется (без raw transcript dump, без unbounded file reads).
 
-- missing from the runtime manifest,
-- blocked by policy,
-- or returns an execution error.
+### Что меняется
 
-### Invariants (what must not change)
+Меняется только стратегия набора контекста:
 
-Even in fallback:
+- короткий summary из доступного,
+- точечные доказательства (маленькие фрагменты, точные refs),
+- и escalation с конкретными следующими действиями.
 
-1. Canonical envelope is preserved.
-2. Task intent is preserved.
-3. Safety posture is preserved (no raw transcript dumps; no unbounded file reads).
+## Модель стабильности
 
-### What changes in fallback
+1) Стабильные wire‑ключи
 
-Fallback changes context acquisition strategy:
+Следующие ключи считаются стабильными и **не должны** переименовываться:
 
-- Prefer a short context summary derived from what is currently available.
-- Include targeted evidence (small snippets, exact file/line refs, command outputs).
-- Populate escalation hints so the caller can recover deterministically.
-
-### Escalation guidance
-
-In fallback, use escalation fields to make recovery explicit:
-
-- needs_full_context: true when compact summary may miss critical details.
-- needs_retry: true when the failure looks transient (tool execution error).
-- requested_focus_paths when the next agent should read specific files.
-- requested_semantic_queries when semantic recall is required to proceed safely.
-
-#### Example: concrete fallback escalation
-
-Scenario: a worker needs to validate that its output matches the runtime contract, but a required lean-ctx
-semantic recall tool is unavailable (missing/blocked). The worker keeps the canonical envelope, returns a
-partial result, and escalates with specific paths + queries for the next agent.
-
-```json
-{
-  "result": {
-    "result_type": "runtime_contract.validation_partial",
-    "payload": {
-      "checked": ["canonical envelope shape"],
-      "skipped": ["cross-doc consistency check"],
-      "notes": "Semantic recall unavailable; unable to confirm the latest wording and invariants across docs."
-    }
-  },
-  "confidence": "low",
-  "escalation": {
-    "needs_full_context": true,
-    "needs_retry": false,
-    "requested_focus_paths": [
-      "docs/team/runtime-contract-layer.md",
-      "docs/team/runtime-contract-presentation-plan.md"
-    ],
-    "requested_semantic_queries": [
-      "compact fallback invariants",
-      "escalation requested_focus_paths requested_semantic_queries example",
-      "installability verification tooling requirements"
-    ],
-    "reason": "Cannot safely verify cross-document contract semantics without semantic recall; next agent should read the focus paths and resolve the queries."
-  }
-}
-```
-
-## Stability model
-
-The stability model defines what can change without breaking downstream automation.
-
-1) Stable wire keys
-
-The following keys are treated as stable and should not be renamed:
-
-- result.result_type
-- result.payload
-- confidence
-- escalation (and its current subkeys)
-
-Additive changes are allowed inside payload (payload is the extension point).
+- `result.result_type`
+- `result.payload`
+- `confidence`
+- `escalation` и его текущие под‑ключи
 
 2) Additive evolution, not rewrites
 
-- Add new optional fields without breaking consumers.
-- Keep old fields until all known consumers have migrated.
-- Prefer "new field + deprecate old" over "rename in place".
+- добавляйте новые опциональные поля без поломки consumers,
+- не удаляйте/не переименовывайте старые поля без миграции,
+- предпочитайте «новое поле + deprecate старое» вместо rename‑in‑place.
 
-3) Validation as a gate
+3) Валидация как дешёвый гейт
 
-Treat envelope validation as a cheap quality gate:
+- нет обязательного поля → retry один раз,
+- повторная невалидность → эскалация к Orchestrator/Critic с причиной.
 
-- missing required fields -> retry once
-- repeated invalid output -> escalate to Orchestrator/Critic with reason
+## Связанные документы
 
-4) Deterministic fallback rules
-
-Fallback behavior is part of the contract. If lean-ctx calls fail, the system should degrade in a
-predictable way instead of inventing new formats.
-
-## Known trade-offs
-
-- More upfront structure: authors must think in schemas and payloads.
-- Less creative flexibility: contract reduces output freedom (by design).
-- Risk of under-context: compression can omit details; escalation must be used honestly.
-- Maintenance cost: contract versioning and consumer compatibility need periodic review.
-- Not a full transport: contract does not provide delivery guarantees, persistence, or retries by itself.
+- `docs/team/project-profile.md` — что такое project profile, где хранится локально и как удалять.
+- `docs/team/mcp-core.md` — обзор core‑слоя и init/evolve workflow.
+- `.github/copilot/config/handoff-envelope.yaml` — формальная схема handoff envelope.

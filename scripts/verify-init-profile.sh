@@ -111,4 +111,11 @@ for AGENT in orchestrator mediator evolutionist; do
   diff -u "agents/${AGENT}.yaml" ".github/copilot/agents/${AGENT}.yaml" > /dev/null || fail "agent mirror drift detected for ${AGENT}.yaml"
 done
 
+grep -q "init-project" README.md
+grep -q "evolve-project" README.md
+grep -q "project profile" docs/team/product-overview.md
+grep -q "role card" docs/team/runtime-contract-layer.md
+test -f docs/team/project-profile.md
+test -f docs/team/mcp-core.md
+
 echo "Init profile verification passed."

@@ -72,7 +72,12 @@ Retention стоит понимать буквально:
 
 Им место в plugin-local или home-local install space, чтобы project tree оставался чистым, а логи были привязаны к той установке, которая их создала.
 
-Этот документ не фиксирует design на конкретный runtime path. Точный storage path будет выбран, когда появится implementation.
+На практике `ai-team` уже использует state‑директорию пользователя для локальных данных (вне репозитория):
+
+- Linux (по умолчанию): `~/.local/state/ai-team/`
+- если задан `XDG_STATE_HOME` — используется он
+
+Там же лежат **project profile** файлы (`ai-team/profiles/*.json`). Это локальные артефакты установки: их можно удалять для сброса состояния (см. docs/team/project-profile.md).
 
 ## Границы privacy и safety
 
