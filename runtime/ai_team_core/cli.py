@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
+from .evolve import evolve_project_profile
 from .profile_store import profile_path_for_root, project_id_for_root
 from .profiler import build_project_profile
 
@@ -35,7 +36,10 @@ def build_parser() -> argparse.ArgumentParser:
     init_parser.add_argument("--intent-json")
     init_parser.add_argument("--intent-file")
 
-    sub.add_parser("evolve-project")
+    evolve_parser = sub.add_parser("evolve-project")
+    evolve_parser.add_argument("--root", default=".")
+    evolve_parser.add_argument("--dry-run", action="store_true")
+    evolve_parser.add_argument("--confirm", action="store_true")
     sub.add_parser("project-status")
     sub.add_parser("serve-mcp")
     return parser
@@ -67,6 +71,13 @@ def main() -> int:
             profile_path.write_text(json.dumps(profile, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
         print(json.dumps(output, indent=2, sort_keys=True))
+    elif args.command == "evolve-project":
+        try:
+            result = evolve_project_profile(Path(args.root), args.dry_run, args.confirm)
+        except (json.JSONDecodeError, OSError, ValueError) as exc:
+            parser.error(str(exc))
+
+        print(json.dumps(result, indent=2, sort_keys=True))
 
     return 0
 

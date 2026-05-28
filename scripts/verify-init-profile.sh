@@ -76,6 +76,14 @@ else
   [[ ! -f "$FIXTURE_PATH" ]] || fail "dry-run must not write profile file: $FIXTURE_PATH"
 fi
 
+python3 -m runtime.ai_team_core.cli init-project --root "$FIXTURE_ROOT" > /dev/null
+FIXTURE_PATH_BEFORE_EVOLVE="$(file_fingerprint "$FIXTURE_PATH")"
+python3 -m runtime.ai_team_core.cli evolve-project --root "$FIXTURE_ROOT" --dry-run > "$FIXTURE_ROOT/evolve.json"
+grep -q '"changes"' "$FIXTURE_ROOT/evolve.json"
+grep -q '"requires_confirmation"' "$FIXTURE_ROOT/evolve.json"
+FIXTURE_PATH_AFTER_EVOLVE="$(file_fingerprint "$FIXTURE_PATH")"
+[[ "$FIXTURE_PATH_AFTER_EVOLVE" = "$FIXTURE_PATH_BEFORE_EVOLVE" ]] || fail "evolve dry-run must not write profile file: $FIXTURE_PATH"
+
 rm -rf "$FIXTURE_ROOT"
 
 echo "Init profile verification passed."
