@@ -124,10 +124,12 @@ require_contains() {
   grep -Fq -- "$needle" "$path" || fail "$message ($path): missing '$needle'"
 }
 
-grep -q "init-project" README.md
-grep -q "evolve-project" README.md
-grep -q "project profile" docs/team/product-overview.md
-grep -q "role card" docs/team/runtime-contract-layer.md
+require_contains README.md "init-project" "README must mention init-project"
+require_contains README.md "evolve-project" "README must mention evolve-project"
+require_file docs/team/product-overview.md "missing doc: docs/team/product-overview.md"
+require_contains docs/team/product-overview.md "project profile" "product overview must mention project profile"
+require_file docs/team/runtime-contract-layer.md "missing doc: docs/team/runtime-contract-layer.md"
+require_contains docs/team/runtime-contract-layer.md "role card" "runtime contract layer must mention role cards"
 
 require_file docs/team/project-profile.md "missing doc: docs/team/project-profile.md"
 require_contains docs/team/project-profile.md "Что содержит profile" "project profile doc must describe profile contents"
