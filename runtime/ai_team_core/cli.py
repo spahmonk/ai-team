@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import sys
 
 from .evolve import evolve_project_profile
 from .profile_store import profile_path_for_root, project_id_for_root, save_profile_for_root
@@ -77,6 +78,29 @@ def main() -> int:
             parser.error(str(exc))
 
         print(json.dumps(result, indent=2, sort_keys=True))
+    elif args.command == "project-status":
+        print(
+            json.dumps(
+                {
+                    "status": "ready",
+                    "commands": ["init-project", "evolve-project", "project-status", "serve-mcp"],
+                },
+                indent=2,
+                sort_keys=True,
+            )
+        )
+    elif args.command == "serve-mcp":
+        print(
+            json.dumps(
+                {
+                    "status": "ready",
+                    "python_executable": sys.executable,
+                    "python_version": sys.version.split()[0],
+                },
+                indent=2,
+                sort_keys=True,
+            )
+        )
 
     return 0
 

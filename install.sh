@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -e
+set -euo pipefail
 
 PLUGIN_NAME="ai-team"
 MARKETPLACE="github-direct"
@@ -7,22 +7,25 @@ REPO="spahmonk/ai-team"
 VERSION="1.0.0"
 INSTALL_DIR="$HOME/.copilot/installed-plugins/$MARKETPLACE/$PLUGIN_NAME"
 SETTINGS="$HOME/.copilot/settings.json"
+STAGING_BASE="$HOME/.copilot/installer-staging/$PLUGIN_NAME"
 
 echo "⚙️  Installing $PLUGIN_NAME plugin..."
 
 # ── 1. Download ──────────────────────────────────────────────────────────────
 if command -v gh &>/dev/null && gh auth status &>/dev/null 2>&1; then
-  tmpdir=$(mktemp -d)
-  gh repo clone "$REPO" "$tmpdir/repo" -- --depth=1 --quiet
+  rm -rf "$STAGING_BASE"
+  mkdir -p "$STAGING_BASE"
+  gh repo clone "$REPO" "$STAGING_BASE/repo" -- --depth=1 --quiet
   mkdir -p "$INSTALL_DIR"
-  cp -r "$tmpdir/repo/." "$INSTALL_DIR/"
-  rm -rf "$tmpdir"
+  cp -r "$STAGING_BASE/repo/." "$INSTALL_DIR/"
+  rm -rf "$STAGING_BASE"
 elif command -v git &>/dev/null; then
-  tmpdir=$(mktemp -d)
-  git clone --depth=1 --quiet "https://github.com/$REPO.git" "$tmpdir/repo"
+  rm -rf "$STAGING_BASE"
+  mkdir -p "$STAGING_BASE"
+  git clone --depth=1 --quiet "https://github.com/$REPO.git" "$STAGING_BASE/repo"
   mkdir -p "$INSTALL_DIR"
-  cp -r "$tmpdir/repo/." "$INSTALL_DIR/"
-  rm -rf "$tmpdir"
+  cp -r "$STAGING_BASE/repo/." "$INSTALL_DIR/"
+  rm -rf "$STAGING_BASE"
 else
   mkdir -p "$INSTALL_DIR"
   curl -sL "https://github.com/$REPO/archive/refs/heads/master.tar.gz" \
@@ -74,5 +77,23 @@ print("   Registered in settings.json")
 EOF
 
 echo ""
+echo "Python/runtime prerequisites:"
+if command -v python3 &>/dev/null; then
+  python3 - <<'EOF'
+import sys
+print(f"   ✅ python3 detected: {sys.version.split()[0]}")
+if sys.version_info < (3, 10):
+    print("   ⚠️  Python 3.10+ is recommended for ai-team runtime features.")
+EOF
+  PYTHONPATH="$INSTALL_DIR${PYTHONPATH:+:$PYTHONPATH}" python3 -m runtime.ai_team_core.cli --help >/dev/null 2>&1 \
+    && echo "   ✅ runtime module import check passed (runtime.ai_team_core.cli)." \
+    || echo "   ⚠️  Could not import runtime.ai_team_core.cli. Reinstall plugin and verify Python path."
+else
+  echo "   ⚠️  python3 not found."
+  echo "      Install Python 3.10+ and ensure 'python3' is available in PATH."
+fi
+
+echo ""
 echo "✅  ai-team plugin installed!"
-echo "   Restart Copilot CLI, then run:  skill mediator"
+echo "   Restart Copilot CLI, then run:"
+echo "     skill init-project"

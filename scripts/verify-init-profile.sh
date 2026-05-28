@@ -103,6 +103,9 @@ grep -q "skills/orchestrate/SKILL.md" agents/orchestrator.yaml || fail "orchestr
 grep -q "skills/orchestrate/SKILL.md" .github/copilot/agents/orchestrator.yaml || fail "mirrored orchestrator skill path must be skills/orchestrate/SKILL.md"
 grep -q "evolutionist" agents/orchestrator.yaml || fail "orchestrator must reference evolutionist"
 grep -q "project profile" skills/mediator/SKILL.md || fail "mediator skill must mention project profile"
+test -f scripts/install.ps1 || fail "missing installer: scripts/install.ps1"
+grep -q "skill init-project" install.sh || fail "install.sh must guide to skill init-project"
+grep -q "skill init-project" scripts/install.ps1 || fail "scripts/install.ps1 must guide to skill init-project"
 for AGENT in orchestrator mediator evolutionist; do
   test -f ".github/copilot/agents/${AGENT}.yaml" || fail "missing mirrored agent: .github/copilot/agents/${AGENT}.yaml"
   diff -u "agents/${AGENT}.yaml" ".github/copilot/agents/${AGENT}.yaml" > /dev/null || fail "agent mirror drift detected for ${AGENT}.yaml"
