@@ -7,16 +7,32 @@ from .profile_store import load_profile_for_root, profile_path_for_root, project
 from .profiler import build_project_profile
 
 
+_MISSING = object()
+_MISSING_PAYLOAD = {"missing": True}
+
+
+def _normalize_diff_value(value: Any) -> Any:
+    return _MISSING_PAYLOAD if value is _MISSING else value
+
+
 def _diff_profiles(before: Any, after: Any, path: str = "") -> list[dict[str, Any]]:
     if isinstance(before, dict) and isinstance(after, dict):
         changes: list[dict[str, Any]] = []
         for key in sorted(set(before) | set(after)):
             child_path = f"{path}.{key}" if path else str(key)
-            changes.extend(_diff_profiles(before.get(key), after.get(key), child_path))
+            before_value = before[key] if key in before else _MISSING
+            after_value = after[key] if key in after else _MISSING
+            changes.extend(_diff_profiles(before_value, after_value, child_path))
         return changes
 
     if before != after:
-        return [{"field": path, "before": before, "after": after}]
+        return [
+            {
+                "field": path,
+                "before": _normalize_diff_value(before),
+                "after": _normalize_diff_value(after),
+            }
+        ]
 
     return []
 
