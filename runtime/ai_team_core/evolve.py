@@ -23,7 +23,13 @@ def _diff_profiles(before: Any, after: Any, path: str = "") -> list[dict[str, An
 
 def evolve_project_profile(root_path: Path, dry_run: bool, confirm: bool) -> dict[str, Any]:
     normalized_root = root_path.resolve()
-    existing_profile = load_profile_for_root(normalized_root)
+    try:
+        existing_profile = load_profile_for_root(normalized_root)
+    except FileNotFoundError:
+        profile_path = profile_path_for_root(normalized_root)
+        raise ValueError(
+            f"project profile not found at {profile_path}; run init-project first for this root"
+        ) from None
     candidate_profile = build_project_profile(normalized_root)
     candidate_profile["project_id"] = project_id_for_root(normalized_root)
 

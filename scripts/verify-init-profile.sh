@@ -13,6 +13,17 @@ python3 -m runtime.ai_team_core.cli --help | grep -q "init-project"
 python3 -m runtime.ai_team_core.cli --help | grep -q "evolve-project"
 python3 -m runtime.ai_team_core.cli --help | grep -q "serve-mcp"
 
+MISSING_PROFILE_FIXTURE="$ROOT/.verify-evolve-missing-profile-fixture"
+rm -rf "$MISSING_PROFILE_FIXTURE"
+mkdir -p "$MISSING_PROFILE_FIXTURE"
+set +e
+MISSING_PROFILE_ERROR_OUTPUT="$(python3 -m runtime.ai_team_core.cli evolve-project --root "$MISSING_PROFILE_FIXTURE" 2>&1)"
+MISSING_PROFILE_EXIT_CODE=$?
+set -e
+[[ "$MISSING_PROFILE_EXIT_CODE" -ne 0 ]] || fail "evolve-project must fail when profile is missing"
+echo "$MISSING_PROFILE_ERROR_OUTPUT" | grep -q "run init-project first"
+rm -rf "$MISSING_PROFILE_FIXTURE"
+
 PROFILE_OUTPUT="$(python3 -m runtime.ai_team_core.cli init-project --root . --dry-run)"
 echo "$PROFILE_OUTPUT" | grep -q '"profile_version"'
 echo "$PROFILE_OUTPUT" | grep -q '"user_confirmed_intent"'
