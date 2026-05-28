@@ -99,7 +99,13 @@ rm -rf "$FIXTURE_ROOT"
 
 test -f skills/init-project/SKILL.md || fail "missing skill: skills/init-project/SKILL.md"
 test -f skills/evolve-project/SKILL.md || fail "missing skill: skills/evolve-project/SKILL.md"
+grep -q "skills/orchestrate/SKILL.md" agents/orchestrator.yaml || fail "orchestrator skill path must be skills/orchestrate/SKILL.md"
+grep -q "skills/orchestrate/SKILL.md" .github/copilot/agents/orchestrator.yaml || fail "mirrored orchestrator skill path must be skills/orchestrate/SKILL.md"
 grep -q "evolutionist" agents/orchestrator.yaml || fail "orchestrator must reference evolutionist"
 grep -q "project profile" skills/mediator/SKILL.md || fail "mediator skill must mention project profile"
+for AGENT in orchestrator mediator evolutionist; do
+  test -f ".github/copilot/agents/${AGENT}.yaml" || fail "missing mirrored agent: .github/copilot/agents/${AGENT}.yaml"
+  diff -u "agents/${AGENT}.yaml" ".github/copilot/agents/${AGENT}.yaml" > /dev/null || fail "agent mirror drift detected for ${AGENT}.yaml"
+done
 
 echo "Init profile verification passed."

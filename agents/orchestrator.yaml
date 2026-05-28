@@ -3,7 +3,7 @@ description: Main coordinator — profile-aware handoffs, role-card refs, target
 model: gpt-5.4
 agent_type: general-purpose
 role: plan
-skill: skills/orchestrate.md
+skill: skills/orchestrate/SKILL.md
 dispatch_modes:
   - single
   - arena
