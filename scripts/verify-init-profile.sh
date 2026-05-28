@@ -111,11 +111,38 @@ for AGENT in orchestrator mediator evolutionist; do
   diff -u "agents/${AGENT}.yaml" ".github/copilot/agents/${AGENT}.yaml" > /dev/null || fail "agent mirror drift detected for ${AGENT}.yaml"
 done
 
+require_file() {
+  local path="$1"
+  local message="$2"
+  [[ -f "$path" ]] || fail "$message"
+}
+
+require_contains() {
+  local path="$1"
+  local needle="$2"
+  local message="$3"
+  grep -Fq -- "$needle" "$path" || fail "$message ($path): missing '$needle'"
+}
+
 grep -q "init-project" README.md
 grep -q "evolve-project" README.md
 grep -q "project profile" docs/team/product-overview.md
 grep -q "role card" docs/team/runtime-contract-layer.md
-test -f docs/team/project-profile.md
-test -f docs/team/mcp-core.md
+
+require_file docs/team/project-profile.md "missing doc: docs/team/project-profile.md"
+require_contains docs/team/project-profile.md "Что содержит profile" "project profile doc must describe profile contents"
+require_contains docs/team/project-profile.md "profile_version" "project profile doc must mention schema version"
+require_contains docs/team/project-profile.md "user_confirmed_intent" "project profile doc must explain explicit user intent"
+require_contains docs/team/project-profile.md "~/.local/state/ai-team/profiles" "project profile doc must describe storage location"
+require_contains docs/team/project-profile.md "Как удалить" "project profile doc must describe deletion/reset steps"
+require_contains docs/team/project-profile.md "инферен" "project profile doc must state plans are not inferred"
+
+require_file docs/team/mcp-core.md "missing doc: docs/team/mcp-core.md"
+require_contains docs/team/mcp-core.md "MCP-first" "mcp-core doc must describe MCP-first positioning"
+require_contains docs/team/mcp-core.md "Copilot CLI" "mcp-core doc must name Copilot CLI as the first adapter"
+require_contains docs/team/mcp-core.md "Init/Evolve workflow" "mcp-core doc must describe init/evolve workflow"
+require_contains docs/team/mcp-core.md "serve-mcp" "mcp-core doc must mention serve-mcp surface"
+require_contains docs/team/mcp-core.md "инфер" "mcp-core doc must state plans are not inferred"
+require_contains docs/team/mcp-core.md "curated/manual" "mcp-core doc must mention curated/manual repo-side evolution"
 
 echo "Init profile verification passed."
