@@ -44,10 +44,15 @@ def _extract_package_commands(package_manifest: Path) -> dict[str, list[str]]:
     if not isinstance(scripts, dict):
         return command_map
 
-    for kind in ("build", "test", "lint"):
-        command = scripts.get(kind)
-        if isinstance(command, str) and command.strip():
-            command_map[kind].append(command.strip())
+    script_to_command = {
+        "build": "npm run build",
+        "test": "npm test",
+        "lint": "npm run lint",
+    }
+    for kind, normalized_command in script_to_command.items():
+        script_value = scripts.get(kind)
+        if isinstance(script_value, str) and script_value.strip():
+            command_map[kind].append(normalized_command)
 
     return command_map
 

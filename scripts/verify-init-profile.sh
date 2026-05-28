@@ -25,7 +25,7 @@ PROFILE_PATH="$(printf '%s' "$PROFILE_OUTPUT" | python3 -c 'import json,sys; pri
 FIXTURE_ROOT="$ROOT/.verify-init-profile-fixture"
 rm -rf "$FIXTURE_ROOT"
 mkdir -p "$FIXTURE_ROOT"
-printf '{ "name": "demo", "scripts": { "test": "npm test" } }\n' > "$FIXTURE_ROOT/package.json"
+printf '{ "name": "demo", "scripts": { "test": "vitest run" } }\n' > "$FIXTURE_ROOT/package.json"
 printf 'target/\nnode_modules/\n' > "$FIXTURE_ROOT/.gitignore"
 
 fixture_profile_path() {
