@@ -99,6 +99,27 @@ grep -q '"requires_confirmation"' "$FIXTURE_ROOT/evolve.json"
 FIXTURE_PATH_AFTER_EVOLVE="$(file_fingerprint "$FIXTURE_PATH")"
 [[ "$FIXTURE_PATH_AFTER_EVOLVE" = "$FIXTURE_PATH_BEFORE_EVOLVE" ]] || fail "evolve dry-run must not write profile file: $FIXTURE_PATH"
 
+printf '{ "name": "demo", "scripts": { "test": "vitest run", "build": "vite build" } }\n' > "$FIXTURE_ROOT/package.json"
+python3 -m runtime.ai_team_core.cli evolve-project --root "$FIXTURE_ROOT" --dry-run > "$FIXTURE_ROOT/evolve-after-change-dry-run.json"
+grep -q '"requires_confirmation": true' "$FIXTURE_ROOT/evolve-after-change-dry-run.json"
+
+FIXTURE_PATH_BEFORE_NO_CONFIRM="$(file_fingerprint "$FIXTURE_PATH")"
+python3 -m runtime.ai_team_core.cli evolve-project --root "$FIXTURE_ROOT" > "$FIXTURE_ROOT/evolve-after-change-no-confirm.json"
+grep -q '"requires_confirmation": true' "$FIXTURE_ROOT/evolve-after-change-no-confirm.json"
+grep -q '"applied": false' "$FIXTURE_ROOT/evolve-after-change-no-confirm.json"
+FIXTURE_PATH_AFTER_NO_CONFIRM="$(file_fingerprint "$FIXTURE_PATH")"
+[[ "$FIXTURE_PATH_AFTER_NO_CONFIRM" = "$FIXTURE_PATH_BEFORE_NO_CONFIRM" ]] || fail "evolve without --confirm must not write profile file when changes exist: $FIXTURE_PATH"
+
+python3 -m runtime.ai_team_core.cli evolve-project --root "$FIXTURE_ROOT" --confirm > "$FIXTURE_ROOT/evolve-after-change-confirmed.json"
+grep -q '"requires_confirmation": false' "$FIXTURE_ROOT/evolve-after-change-confirmed.json"
+grep -q '"applied": true' "$FIXTURE_ROOT/evolve-after-change-confirmed.json"
+FIXTURE_PATH_AFTER_CONFIRM="$(file_fingerprint "$FIXTURE_PATH")"
+[[ "$FIXTURE_PATH_AFTER_CONFIRM" != "$FIXTURE_PATH_AFTER_NO_CONFIRM" ]] || fail "evolve with --confirm must write profile file when changes exist: $FIXTURE_PATH"
+
+python3 -m runtime.ai_team_core.cli evolve-project --root "$FIXTURE_ROOT" --dry-run > "$FIXTURE_ROOT/evolve-after-confirm-dry-run.json"
+grep -q '"changes": \[\]' "$FIXTURE_ROOT/evolve-after-confirm-dry-run.json"
+grep -q '"requires_confirmation": false' "$FIXTURE_ROOT/evolve-after-confirm-dry-run.json"
+
 rm -rf "$FIXTURE_ROOT"
 
 test -f skills/init-project/SKILL.md || fail "missing skill: skills/init-project/SKILL.md"

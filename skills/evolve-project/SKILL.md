@@ -16,7 +16,7 @@ description: "Refresh local project profile with diff-first confirmation"
    - `python3 -m runtime.ai_team_core.cli evolve-project --root "<root>" --dry-run`
 2. Покажи пользователю diff (`changes`, `requires_confirmation`).
 3. Если подтверждено — выполни запись:
-   - `python3 -m runtime.ai_team_core.cli evolve-project --root "<root>"`
+   - `python3 -m runtime.ai_team_core.cli evolve-project --root "<root>" --confirm`
 4. Верни обновлённые refs:
    - `profile_ref`
    - `role_card_refs`

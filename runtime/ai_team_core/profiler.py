@@ -116,6 +116,7 @@ def build_project_profile(root_path: Path, intent_payload: dict[str, Any] | None
     if "pyproject.toml" in profile["repo_shape"]:
         _append_unique(profile["detected_languages"], "python")
         _append_unique(profile["toolchains"], "python")
+        _append_unique(profile["commands"]["test"], "python -m pytest")
 
     if "go.mod" in profile["repo_shape"]:
         _append_unique(profile["detected_languages"], "go")
