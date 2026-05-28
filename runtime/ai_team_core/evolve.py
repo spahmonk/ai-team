@@ -42,11 +42,20 @@ def evolve_project_profile(root_path: Path, dry_run: bool, confirm: bool) -> dic
     try:
         existing_profile = load_profile_for_root(normalized_root)
     except FileNotFoundError:
-        profile_path = profile_path_for_root(normalized_root)
-        raise ValueError(
-            f"project profile not found at {profile_path}; run init-project first for this root"
-        ) from None
-    candidate_profile = build_project_profile(normalized_root)
+        if not dry_run:
+            profile_path = profile_path_for_root(normalized_root)
+            raise ValueError(
+                f"project profile not found at {profile_path}; run init-project first for this root"
+            ) from None
+        existing_profile = {}
+
+    intent_payload = None
+    if isinstance(existing_profile, dict):
+        candidate_intent = existing_profile.get("user_confirmed_intent")
+        if isinstance(candidate_intent, dict):
+            intent_payload = candidate_intent
+
+    candidate_profile = build_project_profile(normalized_root, intent_payload)
     candidate_profile["project_id"] = project_id_for_root(normalized_root)
 
     changes = _diff_profiles(existing_profile, candidate_profile)
