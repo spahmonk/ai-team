@@ -25,6 +25,8 @@ PROFILE_PATH="$(printf '%s' "$PROFILE_OUTPUT" | python3 -c 'import json,sys; pri
 FIXTURE_ROOT="$ROOT/.verify-init-profile-fixture"
 rm -rf "$FIXTURE_ROOT"
 mkdir -p "$FIXTURE_ROOT"
+printf '{ "name": "demo", "scripts": { "test": "npm test" } }\n' > "$FIXTURE_ROOT/package.json"
+printf 'target/\nnode_modules/\n' > "$FIXTURE_ROOT/.gitignore"
 
 fixture_profile_path() {
   python3 - "$1" <<'PY'
@@ -65,6 +67,8 @@ FIXTURE_OUTPUT="$(python3 -m runtime.ai_team_core.cli init-project --root "$FIXT
 FIXTURE_OUTPUT_PATH="$(printf '%s' "$FIXTURE_OUTPUT" | python3 -c 'import json,sys; print(json.load(sys.stdin)["profile_path"])')"
 [[ "$FIXTURE_OUTPUT_PATH" = "$FIXTURE_PATH" ]] || fail "fixture output profile_path mismatch: expected $FIXTURE_PATH, got $FIXTURE_OUTPUT_PATH"
 [[ "$FIXTURE_PATH" != "$ROOT"/* ]] || fail "fixture profile_path must be outside repo root: $FIXTURE_PATH"
+echo "$FIXTURE_OUTPUT" | grep -q '"package.json"'
+echo "$FIXTURE_OUTPUT" | grep -q '"npm test"'
 if [[ "$FIXTURE_PATH_EXISTED" -eq 1 ]]; then
   FIXTURE_PATH_AFTER="$(file_fingerprint "$FIXTURE_PATH")"
   [[ "$FIXTURE_PATH_AFTER" = "$FIXTURE_PATH_BEFORE" ]] || fail "dry-run must not modify existing profile file: $FIXTURE_PATH"

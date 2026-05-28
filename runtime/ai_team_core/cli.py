@@ -4,7 +4,25 @@ import argparse
 import json
 from pathlib import Path
 
-from .profile_store import init_project_profile
+from .profile_store import profile_path_for_root, project_id_for_root
+from .profiler import build_project_profile
+
+
+def _load_intent_payload(args: argparse.Namespace) -> dict | None:
+    if args.intent_json and args.intent_file:
+        raise ValueError("use either --intent-json or --intent-file, not both")
+
+    if args.intent_json:
+        loaded = json.loads(args.intent_json)
+    elif args.intent_file:
+        loaded = json.loads(Path(args.intent_file).read_text(encoding="utf-8"))
+    else:
+        return None
+
+    if not isinstance(loaded, dict):
+        raise ValueError("user-confirmed intent payload must be a JSON object")
+
+    return loaded
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -14,6 +32,8 @@ def build_parser() -> argparse.ArgumentParser:
     init_parser = sub.add_parser("init-project")
     init_parser.add_argument("--root", default=".")
     init_parser.add_argument("--dry-run", action="store_true")
+    init_parser.add_argument("--intent-json")
+    init_parser.add_argument("--intent-file")
 
     sub.add_parser("evolve-project")
     sub.add_parser("project-status")
@@ -26,7 +46,26 @@ def main() -> int:
     args = parser.parse_args()
 
     if args.command == "init-project":
-        output = init_project_profile(Path(args.root), dry_run=args.dry_run)
+        try:
+            intent_payload = _load_intent_payload(args)
+            root_path = Path(args.root)
+            profile = build_project_profile(root_path, intent_payload)
+        except (json.JSONDecodeError, OSError, ValueError) as exc:
+            parser.error(str(exc))
+
+        profile_path = profile_path_for_root(root_path)
+        profile["project_id"] = project_id_for_root(root_path)
+
+        output = {
+            **profile,
+            "profile_path": str(profile_path),
+            "dry_run": args.dry_run,
+        }
+
+        if not args.dry_run:
+            profile_path.parent.mkdir(parents=True, exist_ok=True)
+            profile_path.write_text(json.dumps(profile, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
         print(json.dumps(output, indent=2, sort_keys=True))
 
     return 0
