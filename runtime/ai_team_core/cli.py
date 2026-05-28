@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from .evolve import evolve_project_profile
-from .profile_store import profile_path_for_root, project_id_for_root
+from .profile_store import profile_path_for_root, project_id_for_root, save_profile_for_root
 from .profiler import build_project_profile
 
 
@@ -67,8 +67,7 @@ def main() -> int:
         }
 
         if not args.dry_run:
-            profile_path.parent.mkdir(parents=True, exist_ok=True)
-            profile_path.write_text(json.dumps(profile, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+            save_profile_for_root(root_path, profile)
 
         print(json.dumps(output, indent=2, sort_keys=True))
     elif args.command == "evolve-project":
