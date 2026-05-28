@@ -26,10 +26,51 @@ FIXTURE_ROOT="$ROOT/.verify-init-profile-fixture"
 rm -rf "$FIXTURE_ROOT"
 mkdir -p "$FIXTURE_ROOT"
 
+fixture_profile_path() {
+  python3 - "$1" <<'PY'
+from pathlib import Path
+import sys
+from runtime.ai_team_core.profile_store import profile_path_for_root
+print(profile_path_for_root(Path(sys.argv[1])))
+PY
+}
+
+file_fingerprint() {
+  python3 - "$1" <<'PY'
+import hashlib
+import json
+import pathlib
+import sys
+
+p = pathlib.Path(sys.argv[1])
+s = p.stat()
+print(json.dumps({
+    "sha256": hashlib.sha256(p.read_bytes()).hexdigest(),
+    "size": s.st_size,
+    "mtime_ns": s.st_mtime_ns,
+    "ctime_ns": s.st_ctime_ns,
+}, sort_keys=True))
+PY
+}
+
+FIXTURE_PATH="$(fixture_profile_path "$FIXTURE_ROOT")"
+FIXTURE_PATH_EXISTED=0
+FIXTURE_PATH_BEFORE=""
+if [[ -f "$FIXTURE_PATH" ]]; then
+  FIXTURE_PATH_EXISTED=1
+  FIXTURE_PATH_BEFORE="$(file_fingerprint "$FIXTURE_PATH")"
+fi
+
 FIXTURE_OUTPUT="$(python3 -m runtime.ai_team_core.cli init-project --root "$FIXTURE_ROOT" --dry-run)"
-FIXTURE_PATH="$(printf '%s' "$FIXTURE_OUTPUT" | python3 -c 'import json,sys; print(json.load(sys.stdin)["profile_path"])')"
+FIXTURE_OUTPUT_PATH="$(printf '%s' "$FIXTURE_OUTPUT" | python3 -c 'import json,sys; print(json.load(sys.stdin)["profile_path"])')"
+[[ "$FIXTURE_OUTPUT_PATH" = "$FIXTURE_PATH" ]] || fail "fixture output profile_path mismatch: expected $FIXTURE_PATH, got $FIXTURE_OUTPUT_PATH"
 [[ "$FIXTURE_PATH" != "$ROOT"/* ]] || fail "fixture profile_path must be outside repo root: $FIXTURE_PATH"
-[[ ! -f "$FIXTURE_PATH" ]] || fail "dry-run must not write profile file: $FIXTURE_PATH"
+if [[ "$FIXTURE_PATH_EXISTED" -eq 1 ]]; then
+  FIXTURE_PATH_AFTER="$(file_fingerprint "$FIXTURE_PATH")"
+  [[ "$FIXTURE_PATH_AFTER" = "$FIXTURE_PATH_BEFORE" ]] || fail "dry-run must not modify existing profile file: $FIXTURE_PATH"
+else
+  [[ ! -f "$FIXTURE_PATH" ]] || fail "dry-run must not write profile file: $FIXTURE_PATH"
+fi
 
 rm -rf "$FIXTURE_ROOT"
 
