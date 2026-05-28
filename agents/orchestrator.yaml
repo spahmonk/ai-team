@@ -1,5 +1,5 @@
 name: orchestrator
-description: Main coordinator — receives mediator handoffs, decomposes, dispatches agents, aggregates results
+description: Main coordinator — profile-aware handoffs, role-card refs, targeted dispatch and aggregation
 model: gpt-5.4
 agent_type: general-purpose
 role: plan
@@ -17,3 +17,4 @@ team:
   - architect   # gpt-5.2 — planning (arena: gpt-5.4)
   - coder       # gpt-5.3-codex — implementation (ensemble: gpt-5.2-codex)
   - critic      # claude-sonnet-4.5 — review/synthesis
+  - evolutionist # gpt-5-mini — init/evolve project profile specialist

@@ -26,6 +26,11 @@ context_summary: "<сжатый контекст>"
 focus_paths: []
 ctx_refs: []
 semantic_queries: []
+profile_ref: "<optional profile ref>"
+role_card_refs:
+  architect: "<optional ref>"
+  coder: "<optional ref>"
+  tester: "<optional ref>"
 budget_lease:
   tool_calls_max: 8
   wall_time_seconds: 120
@@ -43,7 +48,7 @@ Legacy fallback: если Mediator недоступен, допускается 
 
 ---
 
-## Step 1: Recall Memory
+## Step 1: Recall Memory and profile context
 
 Перед любыми действиями загрузи контекст:
 
@@ -51,6 +56,14 @@ Legacy fallback: если Mediator недоступен, допускается 
 lean-ctx-ctx_knowledge recall: "<ключевые слова из задачи>"
 lean-ctx-ctx_session load (если есть предыдущая сессия)
 ```
+
+Если profile_ref/role_card_refs доступны:
+- сначала запроси `context.for_role` для нужной роли (architect/coder/tester);
+- используй role-card refs и профильные секции как primary context;
+- **не** запускай broad repo scan, пока profile context достаточен.
+
+Если profile отсутствует/просрочен и нужен bootstrap/refresh:
+- маршрутизируй задачу в `evolutionist` (`init-project` / `evolve-project` path).
 
 Если эти инструменты недоступны в runtime, работай по тем же принципам:
 - сначала краткое summary,
@@ -96,6 +109,7 @@ lean-ctx-ctx_session load (если есть предыдущая сессия)
 | реализация кода, сложность = НОРМАЛЬНАЯ | **Coder** (gpt-5.3-codex) | Single |
 | реализация кода, сложность = ВЫСОКАЯ | **Coder × 2** | Ensemble → Critic |
 | code review финальный | **Critic** (claude-sonnet-4.5) | Single |
+| init/evolve project profile | **Evolutionist** (gpt-5-mini) | Single |
 
 **Правило экономии:** Предпочитай Single. Arena/Ensemble — только для задач высокой важности/сложности.
 

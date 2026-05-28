@@ -97,4 +97,9 @@ FIXTURE_PATH_AFTER_EVOLVE="$(file_fingerprint "$FIXTURE_PATH")"
 
 rm -rf "$FIXTURE_ROOT"
 
+test -f skills/init-project/SKILL.md || fail "missing skill: skills/init-project/SKILL.md"
+test -f skills/evolve-project/SKILL.md || fail "missing skill: skills/evolve-project/SKILL.md"
+grep -q "evolutionist" agents/orchestrator.yaml || fail "orchestrator must reference evolutionist"
+grep -q "project profile" skills/mediator/SKILL.md || fail "mediator skill must mention project profile"
+
 echo "Init profile verification passed."
