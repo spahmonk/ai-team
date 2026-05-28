@@ -89,9 +89,10 @@ if (-not $pythonCmd) {
 }
 
 if ($pythonCmd) {
-  $pythonVersion = & $pythonCmd.Source -c "import sys; print(sys.version.split()[0])"
+  $pythonExec = if (-not [string]::IsNullOrWhiteSpace($pythonCmd.Path)) { $pythonCmd.Path } else { $pythonCmd.Name }
+  $pythonVersion = & $pythonExec -c "import sys; print(sys.version.split()[0])"
   Write-Output "   ✅ Python detected: $pythonVersion"
-  & $pythonCmd.Source -c "import sys; raise SystemExit(0 if sys.version_info >= (3, 10) else 1)" *> $null
+  & $pythonExec -c "import sys; raise SystemExit(0 if sys.version_info >= (3, 10) else 1)" *> $null
   if ($LASTEXITCODE -ne 0) {
     Write-Output "   ⚠️  Python 3.10+ is recommended for ai-team runtime features."
   }
@@ -103,7 +104,7 @@ if ($pythonCmd) {
   } else {
     $env:PYTHONPATH = "$InstallDir$separator$originalPyPath"
   }
-  & $pythonCmd.Source -m runtime.ai_team_core.cli --help *> $null
+  & $pythonExec -m runtime.ai_team_core.cli --help *> $null
   if ($LASTEXITCODE -eq 0) {
     Write-Output "   ✅ runtime module import check passed (runtime.ai_team_core.cli)."
   } else {
