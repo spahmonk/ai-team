@@ -16,6 +16,10 @@ python3 -m runtime.ai_team_core.cli --help | grep -q "serve-mcp"
 MISSING_PROFILE_FIXTURE="$ROOT/.verify-evolve-missing-profile-fixture"
 rm -rf "$MISSING_PROFILE_FIXTURE"
 mkdir -p "$MISSING_PROFILE_FIXTURE"
+MISSING_PROFILE_DRY_RUN_OUTPUT="$(python3 -m runtime.ai_team_core.cli evolve-project --root "$MISSING_PROFILE_FIXTURE" --dry-run)"
+echo "$MISSING_PROFILE_DRY_RUN_OUTPUT" | grep -q '"profile_not_found": true'
+echo "$MISSING_PROFILE_DRY_RUN_OUTPUT" | grep -q '"changes": \[\]'
+echo "$MISSING_PROFILE_DRY_RUN_OUTPUT" | grep -q '"requires_confirmation": false'
 set +e
 MISSING_PROFILE_ERROR_OUTPUT="$(python3 -m runtime.ai_team_core.cli evolve-project --root "$MISSING_PROFILE_FIXTURE" 2>&1)"
 MISSING_PROFILE_EXIT_CODE=$?
@@ -106,6 +110,19 @@ grep -q "project profile" skills/mediator/SKILL.md || fail "mediator skill must 
 test -f scripts/install.ps1 || fail "missing installer: scripts/install.ps1"
 grep -q "skill init-project" install.sh || fail "install.sh must guide to skill init-project"
 grep -q "skill init-project" scripts/install.ps1 || fail "scripts/install.ps1 must guide to skill init-project"
+test -f runtime/ai_team_core/policy.py || fail "missing policy layer: runtime/ai_team_core/policy.py"
+grep -q "collect_profile_repo_shape" runtime/ai_team_core/profiler.py || fail "profiler must use policy repo-shape collector"
+if grep -q "def build_profile" runtime/ai_team_core/profile_store.py; then
+  fail "profile_store.py must not expose dead build_profile helper"
+fi
+if grep -q "def init_project_profile" runtime/ai_team_core/profile_store.py; then
+  fail "profile_store.py must not expose dead init_project_profile helper"
+fi
+test -f skills/evolutionist/SKILL.md || fail "missing skill: skills/evolutionist/SKILL.md"
+grep -q "skill: skills/evolutionist/SKILL.md" agents/evolutionist.yaml || fail "evolutionist must point to combined init/evolve skill"
+grep -q "init-project" skills/evolutionist/SKILL.md || fail "evolutionist skill must cover init-project flow"
+grep -q "evolve-project" skills/evolutionist/SKILL.md || fail "evolutionist skill must cover evolve-project flow"
+
 for AGENT in orchestrator mediator evolutionist; do
   test -f ".github/copilot/agents/${AGENT}.yaml" || fail "missing mirrored agent: .github/copilot/agents/${AGENT}.yaml"
   diff -u "agents/${AGENT}.yaml" ".github/copilot/agents/${AGENT}.yaml" > /dev/null || fail "agent mirror drift detected for ${AGENT}.yaml"

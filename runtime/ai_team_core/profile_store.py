@@ -6,8 +6,6 @@ import os
 import sys
 from pathlib import Path
 
-from .profile_schema import make_profile_template
-
 
 def _platform_state_dir() -> Path:
     home = Path.home()
@@ -52,26 +50,3 @@ def save_profile_for_root(root_path: Path, profile: dict) -> Path:
     profile_path.parent.mkdir(parents=True, exist_ok=True)
     profile_path.write_text(json.dumps(profile, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return profile_path
-
-
-def build_profile(root_path: Path) -> dict:
-    normalized_root = root_path.resolve()
-    profile = make_profile_template()
-    profile["project_id"] = project_id_for_root(normalized_root)
-    profile["root_path"] = str(normalized_root)
-    return profile
-
-
-def init_project_profile(root_path: Path, dry_run: bool) -> dict:
-    profile = build_profile(root_path)
-    profile_path = profile_path_for_root(root_path)
-    output = {
-        **profile,
-        "profile_path": str(profile_path),
-        "dry_run": dry_run,
-    }
-
-    if not dry_run:
-        save_profile_for_root(root_path, profile)
-
-    return output

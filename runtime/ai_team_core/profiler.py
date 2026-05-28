@@ -5,19 +5,9 @@ import re
 from pathlib import Path
 from typing import Any
 
+from .policy import collect_profile_repo_shape
 from .profile_schema import make_profile_template
 from .role_cards import build_role_cards
-
-MANIFEST_ALLOWLIST = (
-    "package.json",
-    "pyproject.toml",
-    "go.mod",
-    "Cargo.toml",
-    "Makefile",
-    ".github/workflows",
-    "README.md",
-    "CONTRIBUTING.md",
-)
 
 _STAGE_VALUES = {"prototype", "active", "stabilizing", "migration"}
 _LIST_INTENT_FIELDS = (
@@ -108,29 +98,12 @@ def collect_user_confirmed_intent(intent_payload: dict[str, Any] | None = None) 
     return intent
 
 
-def _collect_manifest_entries(root_path: Path) -> list[str]:
-    entries: list[str] = []
-    for name in MANIFEST_ALLOWLIST:
-        manifest_path = root_path / name
-        if name == ".github/workflows":
-            if manifest_path.is_dir():
-                _append_unique(entries, name)
-                for workflow in sorted(manifest_path.glob("*.y*ml")):
-                    _append_unique(entries, workflow.relative_to(root_path).as_posix())
-            continue
-
-        if manifest_path.is_file():
-            _append_unique(entries, name)
-
-    return entries
-
-
 def build_project_profile(root_path: Path, intent_payload: dict[str, Any] | None = None) -> dict[str, Any]:
     normalized_root = root_path.resolve()
     profile = make_profile_template()
     profile["root_path"] = str(normalized_root)
 
-    profile["repo_shape"] = _collect_manifest_entries(normalized_root)
+    profile["repo_shape"] = collect_profile_repo_shape(normalized_root)
 
     if "package.json" in profile["repo_shape"]:
         _append_unique(profile["detected_languages"], "javascript")

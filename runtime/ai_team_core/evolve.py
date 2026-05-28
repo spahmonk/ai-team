@@ -39,15 +39,26 @@ def _diff_profiles(before: Any, after: Any, path: str = "") -> list[dict[str, An
 
 def evolve_project_profile(root_path: Path, dry_run: bool, confirm: bool) -> dict[str, Any]:
     normalized_root = root_path.resolve()
+    project_id = project_id_for_root(normalized_root)
+    profile_path = profile_path_for_root(normalized_root)
+
     try:
         existing_profile = load_profile_for_root(normalized_root)
     except FileNotFoundError:
         if not dry_run:
-            profile_path = profile_path_for_root(normalized_root)
             raise ValueError(
                 f"project profile not found at {profile_path}; run init-project first for this root"
             ) from None
-        existing_profile = {}
+
+        return {
+            "project_id": project_id,
+            "profile_path": str(profile_path),
+            "dry_run": True,
+            "profile_not_found": True,
+            "changes": [],
+            "requires_confirmation": False,
+            "applied": False,
+        }
 
     intent_payload = None
     if isinstance(existing_profile, dict):
@@ -56,7 +67,7 @@ def evolve_project_profile(root_path: Path, dry_run: bool, confirm: bool) -> dic
             intent_payload = candidate_intent
 
     candidate_profile = build_project_profile(normalized_root, intent_payload)
-    candidate_profile["project_id"] = project_id_for_root(normalized_root)
+    candidate_profile["project_id"] = project_id
 
     changes = _diff_profiles(existing_profile, candidate_profile)
     requires_confirmation = bool(changes) and not confirm
@@ -67,9 +78,10 @@ def evolve_project_profile(root_path: Path, dry_run: bool, confirm: bool) -> dic
         applied = True
 
     return {
-        "project_id": project_id_for_root(normalized_root),
-        "profile_path": str(profile_path_for_root(normalized_root)),
+        "project_id": project_id,
+        "profile_path": str(profile_path),
         "dry_run": dry_run,
+        "profile_not_found": False,
         "changes": changes,
         "requires_confirmation": requires_confirmation,
         "applied": applied,
