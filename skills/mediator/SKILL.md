@@ -35,6 +35,19 @@ description: "Cheap mediator — lean-ctx-first entrypoint, conservative triage,
 - затем точечные file refs,
 - только потом расширение контекста.
 
+## Project profile gate
+Перед стандартным handoff проверь доступность **project profile**:
+
+1. Если profile отсутствует для текущего root:
+   - предложи `init-project`;
+   - при согласии пользователя маршрутизируй в `evolutionist` (bootstrap path).
+2. Если profile есть, но похоже устарел (дрейф manifest/команд/структуры):
+   - предложи `evolve-project`;
+   - маршрутизируй в `evolutionist` для diff-first refresh.
+3. Если profile актуален:
+   - не запрашивай широкий repo scan;
+   - передавай в Orchestrator `ctx_refs` на profile и role cards.
+
 ## Process
 1. **Normalize**
    - Сформулируй задачу в 1-2 предложениях.
@@ -62,6 +75,7 @@ description: "Cheap mediator — lean-ctx-first entrypoint, conservative triage,
 
 5. **Route**
    - Простые/дешёвые задачи можешь отвечать сам.
+   - Bootstrap/refresh project-profile задачи направляй в `evolutionist`.
    - Всё остальное передавай в Orchestrator или узкому агенту.
 
 ## Output

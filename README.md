@@ -37,6 +37,25 @@ skill mediator
 
 Затем описать задачу на русском или английском — mediator соберёт минимальный контекст, применит risk/model policies и передаст компактный handoff в orchestrator или узкому агенту.
 
+## MCP-first bootstrap: init-project / evolve-project
+
+`ai-team` теперь опирается на локальный **project profile** (вне репозитория): это минимальная машинно‑читаемая «карта проекта» и **role cards** для маршрутизации.
+
+Основной workflow:
+
+```text
+skill init-project
+skill evolve-project
+```
+
+Под капотом skills вызывают runtime CLI:
+
+- `python3 -m runtime.ai_team_core.cli init-project --root .`
+- `python3 -m runtime.ai_team_core.cli evolve-project --root .`
+
+Где лежит профиль, что в нём есть и как удалить локальные данные: `docs/team/project-profile.md`.
+Обзор core‑слоя и контрактных поверхностей: `docs/team/mcp-core.md`.
+
 ## Что изменилось в v2.1
 
 - **cheap mediator by default**

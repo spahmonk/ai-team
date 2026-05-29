@@ -1,0 +1,6 @@
+name: evolutionist
+description: Project bootstrap and evolution specialist — builds and refreshes local project profiles
+model: gpt-5-mini
+agent_type: general-purpose
+role: analyze
+skill: skills/evolutionist/SKILL.md
